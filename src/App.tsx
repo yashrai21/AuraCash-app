@@ -1,119 +1,81 @@
-import React, { useState } from 'react';
-import { AppProvider, useApp } from './context/AppContext';
-import { DemoControlBar } from './components/common/DemoControlBar';
-import { Navbar } from './components/common/Navbar';
-import { BottomNav } from './components/common/BottomNav';
-import { ToastContainer } from './components/common/ToastContainer';
-import { SOSModal } from './components/common/SOSModal';
-import { AuthModal } from './components/auth/AuthModal';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
+import { AppShell } from './layout/AppShell';
+import { PageSkeleton } from './ui';
+import { Landing } from './pages/public/Landing';
+import { Login } from './pages/public/Login';
+import { useLastMode } from './layout/mode';
 
-// Screens
-import { LandingPage } from './components/landing/LandingPage';
-import { SeekerDashboard } from './components/seeker/SeekerDashboard';
-import { RequestCashFlow } from './components/seeker/RequestCashFlow';
-import { MatchingScreen } from './components/seeker/MatchingScreen';
-import { HandoverTracking } from './components/seeker/HandoverTracking';
-import { OtpVerification } from './components/seeker/OtpVerification';
-import { TransactionSuccess } from './components/seeker/TransactionSuccess';
-import { ProviderDashboard } from './components/provider/ProviderDashboard';
-import { ProviderRequests } from './components/provider/ProviderRequests';
-import { ProviderEarnings } from './components/provider/ProviderEarnings';
-import { ProviderSettings } from './components/provider/ProviderSettings';
-import { TransactionHistory } from './components/transactions/TransactionHistory';
-import { ProfileView } from './components/profile/ProfileView';
-import { SafetyCenter } from './components/safety/SafetyCenter';
-import { SupportView } from './components/support/SupportView';
-import { AdminDashboard } from './components/admin/AdminDashboard';
-import { RoadmapView } from './components/roadmap/RoadmapView';
-import { RiskComplianceView } from './components/compliance/RiskComplianceView';
+const Onboarding = lazy(() => import('./pages/public/Onboarding'));
+const Disclosures = lazy(() => import('./pages/public/Disclosures'));
+const Help = lazy(() => import('./pages/public/Help'));
+const NotFound = lazy(() => import('./pages/public/NotFound'));
+const BorrowOverview = lazy(() => import('./pages/app/borrow/BorrowOverview'));
+const RequestsList = lazy(() => import('./pages/app/borrow/RequestsList'));
+const NewRequest = lazy(() => import('./pages/app/borrow/NewRequest'));
+const RequestDetail = lazy(() => import('./pages/app/borrow/RequestDetail'));
+const LendOverview = lazy(() => import('./pages/app/lend/LendOverview'));
+const Marketplace = lazy(() => import('./pages/app/lend/Marketplace'));
+const ListingDetail = lazy(() => import('./pages/app/lend/ListingDetail'));
+const MyOffers = lazy(() => import('./pages/app/lend/MyOffers'));
+const AgreementsList = lazy(() => import('./pages/app/AgreementsList'));
+const AgreementDetail = lazy(() => import('./pages/app/AgreementDetail'));
+const Transactions = lazy(() => import('./pages/app/Transactions'));
+const Notifications = lazy(() => import('./pages/app/Notifications'));
+const Profile = lazy(() => import('./pages/app/Profile'));
+const Kyc = lazy(() => import('./pages/app/Kyc'));
+const Security = lazy(() => import('./pages/app/Security'));
+const AdminOverview = lazy(() => import('./pages/app/admin/AdminOverview'));
+const AdminKyc = lazy(() => import('./pages/app/admin/AdminKyc'));
+const AdminRequests = lazy(() => import('./pages/app/admin/AdminRequests'));
+const AdminUsers = lazy(() => import('./pages/app/admin/AdminUsers'));
 
-const MainAppContent: React.FC = () => {
-  const { activeScreen, currentRole } = useApp();
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
-
-  const handleOpenAuth = (mode: 'login' | 'signup' = 'signup') => {
-    setAuthMode(mode);
-    setAuthModalOpen(true);
-  };
-
-  const renderCurrentScreen = () => {
-    switch (activeScreen) {
-      case 'landing':
-        return <LandingPage onOpenAuth={handleOpenAuth} />;
-      case 'dashboard':
-        return <SeekerDashboard />;
-      case 'request_flow':
-        return <RequestCashFlow />;
-      case 'matching':
-        return <MatchingScreen />;
-      case 'tracking':
-        return <HandoverTracking />;
-      case 'otp':
-        return <OtpVerification />;
-      case 'success':
-        return <TransactionSuccess />;
-      case 'provider_dashboard':
-        return <ProviderDashboard />;
-      case 'provider_requests':
-        return <ProviderRequests />;
-      case 'provider_earnings':
-        return <ProviderEarnings />;
-      case 'provider_settings':
-        return <ProviderSettings />;
-      case 'transactions':
-        return <TransactionHistory />;
-      case 'profile':
-        return <ProfileView />;
-      case 'safety':
-        return <SafetyCenter />;
-      case 'support':
-        return <SupportView />;
-      case 'admin':
-        return <AdminDashboard />;
-      case 'roadmap':
-        return <RoadmapView />;
-      case 'compliance':
-        return <RiskComplianceView />;
-      default:
-        return currentRole === 'provider' ? <ProviderDashboard /> : <SeekerDashboard />;
-    }
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-16 md:pb-0">
-      {/* 1. Global Interactive Demo Control Bar */}
-      <DemoControlBar />
-
-      {/* 2. Top Navigation Bar */}
-      <Navbar onOpenAuth={handleOpenAuth} />
-
-      {/* 3. Main Screen Viewport */}
-      <main className="flex-1">
-        {renderCurrentScreen()}
-      </main>
-
-      {/* 4. Mobile Bottom Navigation */}
-      <BottomNav />
-
-      {/* 5. Modals & Notifications */}
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        initialMode={authMode}
-      />
-      <SOSModal />
-      <ToastContainer />
-    </div>
-  );
-};
+function AppHome() {
+  const [mode] = useLastMode();
+  return <Navigate to={mode === 'lend' ? '/app/lend' : '/app/borrow'} replace />;
+}
 
 export function App() {
   return (
-    <AppProvider>
-      <MainAppContent />
-    </AppProvider>
+    <Suspense fallback={<div className="mx-auto max-w-6xl p-8"><PageSkeleton /></div>}>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/disclosures" element={<Disclosures />} />
+        <Route path="/help" element={<Help />} />
+        <Route element={<RedirectIfAuthed />}>
+          <Route path="/login" element={<Login />} />
+        </Route>
+        <Route element={<RequireAuth />}>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/app" element={<AppShell />}>
+            <Route index element={<AppHome />} />
+            <Route path="borrow" element={<BorrowOverview />} />
+            <Route path="borrow/requests" element={<RequestsList />} />
+            <Route path="borrow/requests/new" element={<NewRequest />} />
+            <Route path="borrow/requests/:id" element={<RequestDetail />} />
+            <Route path="borrow/loans" element={<AgreementsList role="borrower" />} />
+            <Route path="lend" element={<LendOverview />} />
+            <Route path="lend/marketplace" element={<Marketplace />} />
+            <Route path="lend/marketplace/:id" element={<ListingDetail />} />
+            <Route path="lend/offers" element={<MyOffers />} />
+            <Route path="lend/agreements" element={<AgreementsList role="lender" />} />
+            <Route path="agreements/:id" element={<AgreementDetail />} />
+            <Route path="transactions" element={<Transactions />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="kyc" element={<Kyc />} />
+            <Route path="security" element={<Security />} />
+            <Route path="admin" element={<RequireAdmin />}>
+              <Route index element={<AdminOverview />} />
+              <Route path="kyc" element={<AdminKyc />} />
+              <Route path="requests" element={<AdminRequests />} />
+              <Route path="users" element={<AdminUsers />} />
+            </Route>
+          </Route>
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }
-
-export default App;

@@ -1,0 +1,98 @@
+import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { rateLimit } from 'express-rate-limit';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AppContext } from './context.js';
+import { loadSession } from './middleware/session.js';
+import { csrfGuard, errorHandler } from './middleware/security.js';
+import { notFound } from './lib/errors.js';
+import { authRoutes } from './routes/auth.js';
+import { meRoutes } from './routes/me.js';
+import { kycRoutes } from './routes/kyc.js';
+import { borrowerRoutes } from './routes/borrower.js';
+import { lenderRoutes } from './routes/lender.js';
+import { agreementRoutes } from './routes/agreements.js';
+import { miscRoutes } from './routes/misc.js';
+import { adminRoutes } from './routes/admin.js';
+
+export function createApp(ctx: AppContext) {
+  const app = express();
+  app.disable('x-powered-by');
+  if (ctx.cfg.TRUST_PROXY) app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: ctx.cfg.NODE_ENV === 'production' ? [] : null,
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+      strictTransportSecurity: ctx.cfg.NODE_ENV === 'production',
+    }),
+  );
+
+  app.get('/healthz', async (_req, res) => {
+    await ctx.db.query('SELECT 1');
+    res.json({ ok: true });
+  });
+
+  const api = express.Router();
+  api.use(express.json({ limit: '32kb' }));
+  api.use(express.urlencoded({ extended: false, limit: '16kb' })); // Apple form_post callback
+  api.use(cookieParser());
+  api.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  api.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: ctx.cfg.NODE_ENV === 'test' ? 10_000 : 300,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (_req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many requests. Slow down a little.' } }),
+    }),
+  );
+  api.use(csrfGuard(ctx, ['/auth/oauth/apple/callback']));
+  api.use(loadSession(ctx));
+
+  api.use('/auth', authRoutes(ctx));
+  api.use('/me', meRoutes(ctx));
+  api.use('/kyc', kycRoutes(ctx));
+  api.use('/requests', borrowerRoutes(ctx));
+  api.use('/lender', lenderRoutes(ctx));
+  api.use('/admin', adminRoutes(ctx));
+  api.use(agreementRoutes(ctx));
+  api.use(miscRoutes(ctx));
+  api.use(() => {
+    throw notFound('Unknown API endpoint.');
+  });
+  api.use(errorHandler(ctx));
+  app.use('/api', api);
+
+  // In production the same process serves the built web app.
+  const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
+  if (ctx.cfg.NODE_ENV !== 'test' && existsSync(path.join(webDist, 'index.html'))) {
+    app.use(express.static(webDist, { index: false, maxAge: '1y', immutable: true, setHeaders: (res, file) => {
+      if (!file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'no-cache');
+    } }));
+    app.get(/^(?!\/api\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
+  }
+
+  return app;
+}

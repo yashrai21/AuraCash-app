@@ -1,0 +1,149 @@
+export type KycStatus = 'not_started' | 'pending' | 'verified' | 'rejected';
+export type RequestStatus =
+  | 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'offer_accepted' | 'active' | 'repaid' | 'cancelled' | 'expired';
+export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
+export type AgreementStatus = 'awaiting_disbursement' | 'active' | 'completed' | 'cancelled';
+export type TxStatus = 'pending_confirmation' | 'confirmed' | 'rejected';
+export type Mode = 'borrow' | 'lend';
+
+export interface Me {
+  id: string;
+  fullName: string | null;
+  email: string | null;
+  emailVerified: boolean;
+  phone: string | null;
+  phoneVerified: boolean;
+  isAdmin: boolean;
+  lenderEnabled: boolean;
+  kycStatus: KycStatus;
+  kycRejectionReason: string | null;
+  linkedProviders: ('google' | 'apple')[];
+  memberSince: string;
+  needsOnboarding: boolean;
+}
+
+export interface Policy {
+  minAmount: number;
+  maxAmount: number;
+  maxInterestRate: number;
+  tenureOptions: number[];
+  listingDays: number;
+  maxOpenRequests: number;
+  purposes: { value: string; label: string }[];
+}
+
+export interface PublicConfig {
+  policy: Policy;
+  authMethods: { phone: boolean; email: boolean; google: boolean; apple: boolean };
+  supportEmail: string | null;
+}
+
+export interface CashRequest {
+  id: string;
+  reference: string;
+  amountPaise: number;
+  purpose: string;
+  purposeDetails: string;
+  tenureMonths: number;
+  maxInterestRate: number | null;
+  status: RequestStatus;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  listedUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+  offerCount?: number;
+  agreementId?: string | null;
+}
+
+export interface Offer {
+  id: string;
+  requestId: string;
+  amountPaise: number;
+  interestRate: number;
+  message: string;
+  status: OfferStatus;
+  createdAt: string;
+  respondedAt: string | null;
+}
+
+export interface BorrowerOffer extends Offer {
+  lender: { name: string; memberSince: string; completedDeals: number };
+  estimatedInstallmentPaise: number;
+  estimatedTotalPaise: number;
+}
+
+export interface LenderOffer extends Offer {
+  request: { reference: string; purpose: string; tenureMonths: number; status: RequestStatus };
+  borrowerName: string;
+  agreementId: string | null;
+  estimatedInstallmentPaise: number;
+}
+
+export interface Agreement {
+  id: string;
+  reference: string;
+  requestId: string;
+  principalPaise: number;
+  interestRate: number;
+  tenureMonths: number;
+  installmentPaise: number;
+  totalRepayablePaise: number;
+  status: AgreementStatus;
+  disbursedAt: string | null;
+  createdAt: string;
+}
+
+export interface AgreementSummary extends Agreement {
+  purpose: string;
+  role: 'borrower' | 'lender';
+  counterpartyName: string;
+  paidInstallments: number;
+  repaidPaise: number;
+  nextInstallment: { seq: number; dueDate: string; amountPaise: number; status: string; overdue: boolean } | null;
+}
+
+export interface Installment {
+  id: string;
+  seq: number;
+  dueDate: string;
+  principalPaise: number;
+  interestPaise: number;
+  amountPaise: number;
+  status: 'scheduled' | 'payment_reported' | 'paid';
+  overdue: boolean;
+  paidAt: string | null;
+}
+
+export interface Transaction {
+  id: string;
+  reference: string;
+  agreementId: string;
+  agreementReference: string;
+  installmentSeq: number | null;
+  type: 'disbursement' | 'repayment';
+  direction: 'in' | 'out';
+  amountPaise: number;
+  paymentMethod: 'upi' | 'imps' | 'neft' | 'rtgs';
+  externalRef: string;
+  status: TxStatus;
+  rejectionReason: string | null;
+  counterpartyName: string;
+  awaitingMyConfirmation: boolean;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface Listing extends CashRequest {
+  borrower: {
+    name: string; city: string; state: string; occupation: string; monthlyIncomePaise: number; memberSince: string;
+    loansRepaid: number; activeLoans: number; kycVerified: boolean;
+  };
+  myOffer: { id: string; status: OfferStatus; interestRate: number; amountPaise: number } | null;
+  pendingOfferCount: number;
+}
+
+export interface Notification {
+  id: string; kind: string; title: string; body: string; link: string | null; read: boolean; createdAt: string;
+}
