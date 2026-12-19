@@ -184,7 +184,7 @@ export function Login() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
       {/* Brand panel */}
-      <aside data-theme="dark" className="relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:flex lg:flex-col">
+      <aside data-theme="dark" className="relative hidden overflow-hidden panel-strong p-12 text-white lg:flex lg:flex-col">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgb(216_31_38/0.4),transparent_70%)]" aria-hidden />
         <Logo tone="light" className="relative" />
         <div className="relative mt-auto max-w-md">

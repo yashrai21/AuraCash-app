@@ -76,8 +76,8 @@
   --color-sky-800: #bfe8fc;
   --color-sky-900: #e2f4fe;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
-  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+  --sh-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
+  --sh-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 
   --animate-fade-in: fade-in 0.18s ease-out;
   --animate-slide-up: slide-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -149,8 +149,8 @@
     --color-sky-700: #8fd8fa;
     --color-sky-800: #bfe8fc;
     --color-sky-900: #e2f4fe;
-    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
-    --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+    --sh-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
+    --sh-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
   }
   [data-theme="light"] {
     color-scheme: light;
@@ -214,8 +214,8 @@
     --color-sky-700: #0369a1;
     --color-sky-800: #075985;
     --color-sky-900: #0c4a6e;
-    --shadow-card: 0 1px 2px rgb(16 20 40 / 0.05), 0 1px 1px rgb(16 20 40 / 0.03);
-    --shadow-pop: 0 12px 32px -8px rgb(16 20 40 / 0.18), 0 2px 6px rgb(16 20 40 / 0.06);
+    --sh-card: 0 1px 2px rgb(16 20 40 / 0.05), 0 1px 1px rgb(16 20 40 / 0.03);
+    --sh-pop: 0 12px 32px -8px rgb(16 20 40 / 0.18), 0 2px 6px rgb(16 20 40 / 0.06);
   }
 }
 
@@ -234,6 +234,23 @@
   :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+}
+
+@utility shadow-card { box-shadow: var(--sh-card); }
+@utility shadow-pop { box-shadow: var(--sh-pop); }
+
+/* Strong panels: black in dark mode, deep red in light mode. */
+@layer components {
+  .panel-strong { background-color: #000; }
+  html[data-theme="light"] .panel-strong {
+    background: linear-gradient(135deg, #a3121a 0%, #6e0d12 100%);
+    --color-ink-400: #ffb3b8;
+    --color-ink-500: #ffd0d3;
+    --color-ink-600: #ffe4e6;
+    --color-ink-700: #fff1f2;
+  }
+  .hero-bg { background-color: #000; --hero-line: rgb(255 255 255); }
+  html[data-theme="light"] .hero-bg { background: linear-gradient(180deg, #fff 0%, #fff5f5 100%); --hero-line: rgb(18 18 20); }
 }
 
 @utility tnum { font-variant-numeric: tabular-nums; }
