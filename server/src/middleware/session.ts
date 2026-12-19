@@ -10,6 +10,7 @@ export interface SessionUser {
   phone: string | null;
   is_admin: boolean;
   lender_enabled: boolean;
+  cash_giver_enabled: boolean;
   status: string;
   kyc_status: 'not_started' | 'pending' | 'verified' | 'rejected';
 }
@@ -56,7 +57,7 @@ export function loadSession(ctx: AppContext) {
     const token = req.cookies?.[sessionCookieName(ctx)];
     if (typeof token !== 'string' || token.length < 20) return next();
     const row = await ctx.db.one(
-      `SELECT s.id AS session_id, s.last_seen_at, u.id, u.full_name, u.email, u.phone, u.is_admin, u.lender_enabled, u.status,
+      `SELECT s.id AS session_id, s.last_seen_at, u.id, u.full_name, u.email, u.phone, u.is_admin, u.lender_enabled, u.cash_giver_enabled, u.status,
               COALESCE(k.status, 'not_started') AS kyc_status
          FROM sessions s
          JOIN users u ON u.id = s.user_id

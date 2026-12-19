@@ -26,7 +26,7 @@ export async function audit(
   );
 }
 
-export async function nextReference(ctx: AppContext, prefix: 'REQ' | 'LN' | 'TXN', client?: Queryable) {
+export async function nextReference(ctx: AppContext, prefix: 'REQ' | 'LN' | 'TXN' | 'CX', client?: Queryable) {
   const row = await ctx.db.one<{ n: number }>("SELECT nextval('reference_seq') AS n", [], client);
   return `AC-${prefix}-${row!.n}`;
 }

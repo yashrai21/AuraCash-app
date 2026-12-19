@@ -4,7 +4,7 @@ export type RequestStatus =
 export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
 export type AgreementStatus = 'awaiting_disbursement' | 'active' | 'completed' | 'cancelled';
 export type TxStatus = 'pending_confirmation' | 'confirmed' | 'rejected';
-export type Mode = 'borrow' | 'lend';
+export type Mode = 'borrow' | 'lend' | 'cash';
 
 export interface Me {
   id: string;
@@ -15,6 +15,8 @@ export interface Me {
   phoneVerified: boolean;
   isAdmin: boolean;
   lenderEnabled: boolean;
+  cashGiverEnabled: boolean;
+  hasPassword: boolean;
   kycStatus: KycStatus;
   kycRejectionReason: string | null;
   linkedProviders: ('google' | 'apple')[];
@@ -32,9 +34,18 @@ export interface Policy {
   purposes: { value: string; label: string }[];
 }
 
+export interface CashPolicy {
+  minAmount: number;
+  maxAmount: number;
+  maxFeePercent: number;
+  maxOpenExchanges: number;
+  requestTtlHours: number;
+}
+
 export interface PublicConfig {
   policy: Policy;
-  authMethods: { phone: boolean; email: boolean; google: boolean; apple: boolean };
+  cashPolicy: CashPolicy;
+  authMethods: { password: boolean; phone: boolean; email: boolean; google: boolean; apple: boolean };
   supportEmail: string | null;
 }
 
@@ -146,4 +157,57 @@ export interface Listing extends CashRequest {
 
 export interface Notification {
   id: string; kind: string; title: string; body: string; link: string | null; read: boolean; createdAt: string;
+}
+
+export type CashDirection = 'cash_out' | 'cash_in';
+export type CashExchangeStatus = 'requested' | 'accepted' | 'declined' | 'cancelled' | 'completed' | 'disputed' | 'expired';
+
+export interface CashPoint {
+  id: string;
+  displayName: string;
+  city: string;
+  area: string;
+  pincode: string;
+  hours: string;
+  offersCashOut: boolean;
+  offersCashIn: boolean;
+  minPaise: number;
+  maxPaise: number;
+  feeRate: number;
+  isActive: boolean;
+  giver: { name: string; memberSince: string; kycVerified: boolean };
+  completedExchanges: number;
+  meetingPoint?: string;
+  upiId?: string;
+}
+
+export interface CashExchange {
+  id: string;
+  reference: string;
+  direction: CashDirection;
+  role: 'customer' | 'giver' | 'admin';
+  status: CashExchangeStatus;
+  cashPaise: number;
+  feePaise: number;
+  feeRate: number;
+  onlinePaise: number;
+  note: string;
+  preferredTime: string;
+  point: { id: string; displayName: string; city: string; area: string; pincode: string; hours: string };
+  counterparty: { name: string; phone: string | null };
+  parties?: { giver: { name: string; phone: string }; customer: { name: string; phone: string } };
+  meetingPoint: string | null;
+  payTo: string | null;
+  online: { method: 'upi' | 'imps' | 'neft' | null; ref: string | null; reportedAt: string | null; confirmedAt: string | null };
+  cashConfirmedAt: string | null;
+  closeReason: string | null;
+  resolutionNote: string | null;
+  disputedByMe: boolean;
+  createdAt: string;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  iPayOnline: boolean;
+  can: {
+    accept: boolean; decline: boolean; cancel: boolean; reportOnline: boolean; confirmOnline: boolean; rejectOnline: boolean; confirmCash: boolean; dispute: boolean;
+  };
 }

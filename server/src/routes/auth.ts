@@ -1,15 +1,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { AppContext } from '../context.js';
 import { integrationStatus } from '../config.js';
 import { parse, isUuid } from '../lib/validate.js';
-import { normalizeEmail, normalizePhone } from '../lib/contact.js';
-import { badRequest, forbidden, notFound } from '../lib/errors.js';
+import { maskPhone, normalizeEmail, normalizePhone, nameSchema } from '../lib/contact.js';
+import { badRequest, conflict, forbidden, HttpError, notFound, unavailable } from '../lib/errors.js';
 import { hmac, randomToken, safeEqual } from '../lib/crypto.js';
 import { startOtp, verifyOtp } from '../services/otp.js';
-import { buildMe, findOrCreateByContact } from '../services/users.js';
+import { buildMe, claimContact, findOrCreateByContact } from '../services/users.js';
+import { burnPasswordCheck, hashPassword, newPasswordSchema, verifyPassword } from '../lib/password.js';
 import { audit } from '../services/platform.js';
 import { clearSessionCookie, createSession, requireAuth } from '../middleware/session.js';
 import { googleAuthorizeUrl, googleExchange, type OAuthProfile } from '../services/oauth/google.js';
@@ -33,7 +34,7 @@ export function authRoutes(ctx: AppContext) {
 
   r.get('/methods', (_req, res) => {
     const s = integrationStatus(cfg);
-    res.json({ phone: s.sms, email: s.email, google: s.google, apple: s.apple });
+    res.json({ password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple });
   });
 
   // ── OTP sign-in (creates the account on first verification) ──
@@ -58,6 +59,120 @@ export function authRoutes(ctx: AppContext) {
     await createSession(ctx, req, res, user.id);
     await audit(ctx, { actorId: user.id, action: user.created ? 'auth.signup' : 'auth.login', meta: { method: channel }, ip: req.ip });
     res.json({ user: await buildMe(ctx, user.id), isNewUser: user.created });
+  });
+
+  // ── Mobile number + password ──
+  // Works without any SMS provider. The number stays unverified until it is proven by OTP;
+  // if someone else proves it first, claimContact() revokes this password (see services/users.ts).
+  const LOCK_AFTER = 10;
+  const LOCK_MINUTES = 15;
+  const requirePasswordSignin = () => {
+    if (!cfg.PASSWORD_SIGNIN) throw unavailable('Password sign-in is turned off for this site.', 'password_disabled');
+  };
+  const phoneField = z.string().min(10, 'Enter a valid mobile number.').max(20, 'Enter a valid mobile number.');
+  const badCredentials = () => badRequest('Incorrect mobile number or password.', 'invalid_credentials');
+
+  r.post('/password/register', authLimiter, async (req, res) => {
+    requirePasswordSignin();
+    const body = parse(
+      z.object({ fullName: nameSchema, phone: phoneField, password: newPasswordSchema }),
+      req.body,
+    );
+    const phone = normalizePhone(body.phone);
+    if (body.password.replace(/\D/g, '').includes(phone.slice(-10))) {
+      throw badRequest('Don’t use your mobile number in your password.', 'weak_password');
+    }
+    const hash = await hashPassword(body.password);
+    const row = await db.one(
+      `INSERT INTO users (full_name, phone, password_hash, password_updated_at) VALUES ($1, $2, $3, now())
+       ON CONFLICT (phone) DO NOTHING RETURNING id`,
+      [body.fullName, phone, hash],
+    );
+    if (!row) throw conflict('An account with this mobile number already exists. Sign in instead.', 'phone_taken');
+    await createSession(ctx, req, res, row.id);
+    await audit(ctx, { actorId: row.id, action: 'auth.signup', meta: { method: 'password' }, ip: req.ip });
+    res.status(201).json({ user: await buildMe(ctx, row.id), isNewUser: true });
+  });
+
+  r.post('/password/login', authLimiter, async (req, res) => {
+    requirePasswordSignin();
+    const body = parse(z.object({ phone: phoneField, password: z.string().min(1, 'Enter your password.').max(128) }), req.body);
+    let phone: string;
+    try {
+      phone = normalizePhone(body.phone);
+    } catch {
+      throw badCredentials();
+    }
+    const u = await db.one(
+      `SELECT id, status, password_hash, locked_until, locked_until > now() AS locked FROM users WHERE phone = $1`,
+      [phone],
+    );
+    if (u?.locked) {
+      const mins = Math.max(1, Math.ceil((new Date(u.locked_until).getTime() - Date.now()) / 60_000));
+      throw new HttpError(429, 'account_locked', `Too many incorrect attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`);
+    }
+    const ok = u?.password_hash ? await verifyPassword(body.password, u.password_hash) : (await burnPasswordCheck(body.password), false);
+    if (!u || !ok) {
+      if (u) {
+        const f = await db.one(
+          `UPDATE users SET failed_logins = CASE WHEN failed_logins + 1 >= $2 THEN 0 ELSE failed_logins + 1 END,
+                            locked_until = CASE WHEN failed_logins + 1 >= $2 THEN now() + make_interval(mins => $3) ELSE locked_until END
+            WHERE id = $1 RETURNING locked_until > now() AS locked`,
+          [u.id, LOCK_AFTER, LOCK_MINUTES],
+        );
+        await audit(ctx, { actorId: u.id, action: f?.locked ? 'auth.password_locked' : 'auth.password_failed', ip: req.ip });
+      }
+      throw badCredentials();
+    }
+    if (u.status !== 'active') throw forbidden('This account has been suspended. Contact support.', 'account_suspended');
+    await db.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [u.id]);
+    await createSession(ctx, req, res, u.id);
+    await audit(ctx, { actorId: u.id, action: 'auth.login', meta: { method: 'password' }, ip: req.ip });
+    res.json({ user: await buildMe(ctx, u.id), isNewUser: false });
+  });
+
+  // Forgotten password: prove the number with an SMS code (needs an SMS provider).
+  r.post('/password/reset/start', authLimiter, async (req, res) => {
+    requirePasswordSignin();
+    if (!ctx.messaging.sms) {
+      throw unavailable('Resetting a password by SMS isn’t available yet. Contact support to recover your account.', 'channel_unavailable');
+    }
+    const phone = normalizePhone(parse(z.object({ phone: phoneField }), req.body).phone);
+    const exists = await db.one('SELECT 1 FROM users WHERE phone = $1', [phone]);
+    if (!exists) {
+      // Same response whether or not the account exists, so numbers can't be enumerated.
+      return res.status(201).json({
+        challengeId: randomUUID(), channel: 'sms', maskedDestination: maskPhone(phone),
+        expiresAt: new Date(Date.now() + cfg.OTP_TTL_SECONDS * 1000).toISOString(),
+        resendAvailableAt: new Date(Date.now() + cfg.OTP_RESEND_COOLDOWN_SECONDS * 1000).toISOString(),
+      });
+    }
+    res.status(201).json(await startOtp(ctx, { channel: 'sms', destination: phone, purpose: 'password_reset', ip: req.ip }));
+  });
+
+  r.post('/password/reset/complete', authLimiter, async (req, res) => {
+    requirePasswordSignin();
+    const body = parse(
+      z.object({
+        challengeId: z.string().refine(isUuid, 'Invalid request.'),
+        code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+        password: newPasswordSchema,
+      }),
+      req.body,
+    );
+    const { destination } = await verifyOtp(ctx, { challengeId: body.challengeId, code: body.code, purpose: 'password_reset' });
+    const u = await db.one('SELECT id, status FROM users WHERE phone = $1', [destination]);
+    if (!u) throw badRequest('This code has expired or is no longer valid. Request a new code.', 'otp_expired');
+    if (u.status !== 'active') throw forbidden('This account has been suspended. Contact support.', 'account_suspended');
+    await db.query(
+      `UPDATE users SET password_hash = $2, password_updated_at = now(), failed_logins = 0, locked_until = NULL,
+                        phone_verified_at = COALESCE(phone_verified_at, now()), updated_at = now() WHERE id = $1`,
+      [u.id, await hashPassword(body.password)],
+    );
+    await db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [u.id]);
+    await createSession(ctx, req, res, u.id);
+    await audit(ctx, { actorId: u.id, action: 'auth.password_reset', ip: req.ip });
+    res.json({ user: await buildMe(ctx, u.id) });
   });
 
   r.post('/logout', async (req, res) => {
@@ -191,6 +306,7 @@ export function authRoutes(ctx: AppContext) {
       const byEmail = email ? await db.one('SELECT id FROM users WHERE email = $1', [email]) : undefined;
       if (byEmail) {
         userId = byEmail.id;
+        await claimContact(ctx, byEmail.id, 'email');
         await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [userId]);
       } else {
         const row = await db.one(

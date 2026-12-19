@@ -3,7 +3,9 @@ import { useConfig } from '../../lib/queries';
 import { rupees } from '../../lib/format';
 
 export default function Disclosures() {
-  const p = useConfig().data?.policy;
+  const cfg = useConfig().data;
+  const p = cfg?.policy;
+  const c = cfg?.cashPolicy;
   const sections = [
     {
       h: 'Lending carries risk of loss',
@@ -22,6 +24,10 @@ export default function Disclosures() {
       b: p
         ? `Requests range from ${rupees(p.minAmount)} to ${rupees(p.maxAmount)}, with repayment periods of ${p.tenureOptions.join(', ')} months. Lenders set their own annual interest rate, up to a platform cap of ${p.maxInterestRate}% p.a. Instalments are calculated as equated monthly instalments on a reducing balance, and the full schedule is shown before an offer is accepted.`
         : 'Limits are loading…',
+    },
+    {
+      h: 'Cash exchange',
+      b: `Cash givers are KYC-verified members, not AuraCash staff or agents. Exchanges${c ? ` of ${rupees(c.minAmount)} to ${rupees(c.maxAmount)}` : ''} happen in person between the two members, and AuraCash never holds the cash or the online payment. Each exchange completes only when the online payment is confirmed by the person who received it and the cash by the person who received it. Only pay or hand over cash at the agreed meeting point, and only after checking your own bank or UPI app. Cash givers set their own fee${c ? `, up to ${c.maxFeePercent}%` : ''}. If something goes wrong, report it in the app straight away so support can review it.`,
     },
     {
       h: 'Regulatory status',

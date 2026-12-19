@@ -1,4 +1,4 @@
-import type { AgreementStatus, KycStatus, OfferStatus, RequestStatus, TxStatus } from './types';
+import type { AgreementStatus, CashDirection, CashExchangeStatus, KycStatus, OfferStatus, RequestStatus, TxStatus } from './types';
 
 export type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -57,4 +57,20 @@ export const occupationLabel: Record<string, string> = {
   student: 'Student',
   retired: 'Retired',
   other: 'Other',
+};
+
+export const cashStatus: Record<CashExchangeStatus, { label: string; tone: Tone }> = {
+  requested: { label: 'Waiting for giver', tone: 'info' },
+  accepted: { label: 'In progress', tone: 'brand' },
+  declined: { label: 'Declined', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+  completed: { label: 'Completed', tone: 'success' },
+  disputed: { label: 'Disputed', tone: 'danger' },
+  expired: { label: 'Expired', tone: 'neutral' },
+};
+
+/** Named from the member's side of the exchange. */
+export const cashDirection: Record<CashDirection, { label: string; short: string; member: string; giver: string }> = {
+  cash_out: { label: 'Get cash', short: 'Get cash', member: 'Pay online, receive cash', giver: 'Hand over cash, receive online' },
+  cash_in: { label: 'Deposit cash', short: 'Deposit cash', member: 'Hand over cash, receive online', giver: 'Receive cash, pay online' },
 };

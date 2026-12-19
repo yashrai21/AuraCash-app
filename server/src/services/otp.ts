@@ -6,7 +6,7 @@ import { maskEmail, maskPhone } from '../lib/contact.js';
 import { otpEmail } from './messaging/smtp.js';
 
 export type OtpChannel = 'sms' | 'email';
-export type OtpPurpose = 'login' | 'link_contact';
+export type OtpPurpose = 'login' | 'link_contact' | 'password_reset';
 
 export async function startOtp(
   ctx: AppContext,

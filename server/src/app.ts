@@ -17,6 +17,7 @@ import { lenderRoutes } from './routes/lender.js';
 import { agreementRoutes } from './routes/agreements.js';
 import { miscRoutes } from './routes/misc.js';
 import { adminRoutes } from './routes/admin.js';
+import { cashRoutes } from './routes/cash.js';
 
 export function createApp(ctx: AppContext) {
   const app = express();
@@ -74,6 +75,7 @@ export function createApp(ctx: AppContext) {
   api.use('/requests', borrowerRoutes(ctx));
   api.use('/lender', lenderRoutes(ctx));
   api.use('/admin', adminRoutes(ctx));
+  api.use('/cash', cashRoutes(ctx));
   api.use(agreementRoutes(ctx));
   api.use(miscRoutes(ctx));
   api.use(() => {

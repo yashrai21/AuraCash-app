@@ -28,6 +28,12 @@ const schema = z.object({
   // 32 random bytes as base64 (44 chars). Encrypts PAN and bank account numbers at rest.
   DATA_ENCRYPTION_KEY: z.string().min(40, 'DATA_ENCRYPTION_KEY must be a base64-encoded 32-byte key'),
 
+  // Mobile number + password sign-in. On by default; set to false to allow only OTP / OAuth.
+  PASSWORD_SIGNIN: z
+    .enum(['true', 'false', '1', '0', ''])
+    .optional()
+    .transform((v) => v === undefined || v === '' || v === 'true' || v === '1'),
+
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   SESSION_IDLE_DAYS: z.coerce.number().int().positive().default(7),
 
@@ -75,6 +81,11 @@ const schema = z.object({
     .default('1,3,6,9,12,18,24')
     .transform((s) => s.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0)),
 
+  // Cash exchange policy
+  CASH_MIN_INR: z.coerce.number().int().positive().default(100),
+  CASH_MAX_INR: z.coerce.number().int().positive().default(10000),
+  CASH_MAX_FEE_PERCENT: z.coerce.number().min(0).max(20).default(3),
+
   SUPPORT_EMAIL: optional,
 });
 
@@ -91,6 +102,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const cfg = parsed.data;
   if (cfg.MIN_REQUEST_INR >= cfg.MAX_REQUEST_INR) {
     throw new Error('Invalid configuration: MIN_REQUEST_INR must be below MAX_REQUEST_INR');
+  }
+  if (cfg.CASH_MIN_INR >= cfg.CASH_MAX_INR) {
+    throw new Error('Invalid configuration: CASH_MIN_INR must be below CASH_MAX_INR');
   }
   if (cfg.NODE_ENV === 'production' && !cfg.APP_ORIGIN.startsWith('https://')) {
     throw new Error('Invalid configuration: APP_ORIGIN must use https in production');

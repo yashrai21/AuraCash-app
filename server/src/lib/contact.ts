@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { badRequest } from './errors.js';
 
 /** Normalises an Indian mobile number (or any E.164 number) to E.164. */
@@ -24,3 +25,10 @@ export const maskEmail = (e: string) => {
   const [local, domain] = e.split('@');
   return `${local.slice(0, 2)}${'•'.repeat(Math.max(1, local.length - 2))}@${domain}`;
 };
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Enter your full name.')
+  .max(80, 'Name is too long.')
+  .regex(/^[\p{L}][\p{L} .'-]*$/u, 'Use letters only.');

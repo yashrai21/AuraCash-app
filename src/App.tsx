@@ -30,10 +30,16 @@ const AdminOverview = lazy(() => import('./pages/app/admin/AdminOverview'));
 const AdminKyc = lazy(() => import('./pages/app/admin/AdminKyc'));
 const AdminRequests = lazy(() => import('./pages/app/admin/AdminRequests'));
 const AdminUsers = lazy(() => import('./pages/app/admin/AdminUsers'));
+const AdminCash = lazy(() => import('./pages/app/admin/AdminCash'));
+const CashOverview = lazy(() => import('./pages/app/cash/CashOverview'));
+const FindCash = lazy(() => import('./pages/app/cash/FindCash'));
+const CashExchanges = lazy(() => import('./pages/app/cash/CashExchanges'));
+const CashExchangeDetail = lazy(() => import('./pages/app/cash/CashExchangeDetail'));
+const CashPointSettings = lazy(() => import('./pages/app/cash/CashPointSettings'));
 
 function AppHome() {
   const [mode] = useLastMode();
-  return <Navigate to={mode === 'lend' ? '/app/lend' : '/app/borrow'} replace />;
+  return <Navigate to={`/app/${mode}`} replace />;
 }
 
 export function App() {
@@ -60,6 +66,11 @@ export function App() {
             <Route path="lend/marketplace/:id" element={<ListingDetail />} />
             <Route path="lend/offers" element={<MyOffers />} />
             <Route path="lend/agreements" element={<AgreementsList role="lender" />} />
+            <Route path="cash" element={<CashOverview />} />
+            <Route path="cash/find" element={<FindCash />} />
+            <Route path="cash/exchanges" element={<CashExchanges />} />
+            <Route path="cash/exchanges/:id" element={<CashExchangeDetail />} />
+            <Route path="cash/point" element={<CashPointSettings />} />
             <Route path="agreements/:id" element={<AgreementDetail />} />
             <Route path="transactions" element={<Transactions />} />
             <Route path="notifications" element={<Notifications />} />
@@ -71,6 +82,7 @@ export function App() {
               <Route path="kyc" element={<AdminKyc />} />
               <Route path="requests" element={<AdminRequests />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="cash" element={<AdminCash />} />
             </Route>
           </Route>
         </Route>

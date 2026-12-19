@@ -6,6 +6,7 @@ import { conflict, notFound } from '../lib/errors.js';
 import { audit, inr, notify } from '../services/platform.js';
 import { requestDTO } from '../services/lending.js';
 import { requireAdmin } from '../middleware/session.js';
+import { exchangeDTO } from './cash.js';
 
 export function adminRoutes(ctx: AppContext) {
   const r = Router();
@@ -23,11 +24,16 @@ export function adminRoutes(ctx: AppContext) {
       (SELECT COALESCE(sum(amount_paise),0) FROM transactions WHERE type = 'disbursement' AND status = 'confirmed') AS disbursed,
       (SELECT COALESCE(sum(amount_paise),0) FROM transactions WHERE type = 'repayment' AND status = 'confirmed') AS repaid,
       (SELECT count(*)::int FROM repayment_installments i JOIN loan_agreements a ON a.id = i.agreement_id
-         WHERE a.status = 'active' AND i.status = 'scheduled' AND i.due_date < current_date) AS overdue`);
+         WHERE a.status = 'active' AND i.status = 'scheduled' AND i.due_date < current_date) AS overdue,
+      (SELECT count(*)::int FROM cash_points WHERE is_active) AS cash_points,
+      (SELECT count(*)::int FROM cash_exchanges WHERE status = 'disputed') AS cash_disputes,
+      (SELECT count(*)::int FROM cash_exchanges WHERE status = 'completed') AS cash_completed,
+      (SELECT COALESCE(sum(cash_paise),0) FROM cash_exchanges WHERE status = 'completed') AS cash_volume`);
     res.json({
       users: row!.users, kycPending: row!.kyc_pending, kycVerified: row!.kyc_verified, requestsToReview: row!.requests_to_review,
       liveListings: row!.live_listings, activeLoans: row!.active_loans, disbursedPaise: row!.disbursed, repaidPaise: row!.repaid,
-      overdueInstallments: row!.overdue,
+      overdueInstallments: row!.overdue, cashPoints: row!.cash_points, cashDisputes: row!.cash_disputes,
+      cashCompleted: row!.cash_completed, cashVolumePaise: row!.cash_volume,
     });
   });
 
@@ -164,6 +170,46 @@ export function adminRoutes(ctx: AppContext) {
         status: u.status, kycStatus: u.kyc_status, createdAt: u.created_at, lastLoginAt: u.last_login_at,
       })),
     });
+  });
+
+  // ── Cash exchanges ──
+  const CX_SELECT = `
+    SELECT x.*, p.display_name, p.city, p.area, p.pincode, p.hours, p.meeting_point, p.upi_id AS giver_upi_id,
+           g.full_name AS giver_name, g.phone AS giver_phone, c.full_name AS customer_name, c.phone AS customer_phone
+      FROM cash_exchanges x JOIN cash_points p ON p.id = x.point_id JOIN users g ON g.id = x.giver_id JOIN users c ON c.id = x.customer_id`;
+
+  r.get('/cash/exchanges', async (req, res) => {
+    const status = ['disputed', 'requested', 'accepted', 'completed', 'cancelled', 'declined', 'expired'].includes(String(req.query.status))
+      ? String(req.query.status) : 'disputed';
+    const rows = await db.query(`${CX_SELECT} WHERE x.status = $1 ORDER BY x.updated_at DESC LIMIT 200`, [status]);
+    res.json({ exchanges: rows.map((x) => exchangeDTO(x, req.user!.id, true)) });
+  });
+
+  r.post('/cash/exchanges/:id/resolve', async (req, res) => {
+    if (!isUuid(String(req.params.id))) throw notFound('Exchange not found.');
+    const body = parse(
+      z.object({ outcome: z.enum(['completed', 'cancelled']), note: z.string().trim().min(5, 'Explain the decision.').max(500) }),
+      req.body,
+    );
+    const x = await db.tx(async (c) => {
+      const x = await db.one('SELECT * FROM cash_exchanges WHERE id = $1 FOR UPDATE', [req.params.id], c);
+      if (!x) throw notFound('Exchange not found.');
+      if (x.status !== 'disputed') throw conflict('Only disputed exchanges can be resolved.');
+      await db.query(
+        `UPDATE cash_exchanges SET status = $2, resolution_note = $3, resolved_by = $4, updated_at = now(),
+                completed_at = CASE WHEN $2 = 'completed' THEN now() ELSE completed_at END WHERE id = $1`,
+        [x.id, body.outcome, body.note, req.user!.id], c,
+      );
+      for (const [uid, q] of [[x.customer_id, ''], [x.giver_id, '?as=giver']] as const) {
+        await notify(ctx, uid, {
+          kind: 'cash_resolved', title: 'Dispute resolved',
+          body: `${x.reference} was marked ${body.outcome} by AuraCash support: “${body.note}”`, link: `/app/cash/exchanges/${x.id}${q}`,
+        }, c);
+      }
+      return x;
+    });
+    await audit(ctx, { actorId: req.user!.id, action: 'cash_exchange.resolved', entity: 'cash_exchange', entityId: x.id, meta: { outcome: body.outcome }, ip: req.ip });
+    res.json({ ok: true });
   });
 
   return r;

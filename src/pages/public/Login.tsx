@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Mail, Smartphone } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, Smartphone } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useConfig } from '../../lib/queries';
 import type { Me } from '../../lib/types';
@@ -9,9 +9,11 @@ import { Alert, Button, Field, Input, Segmented, Skeleton } from '../../ui';
 import { OtpInput } from '../../ui/OtpInput';
 import { Logo } from '../../ui/Logo';
 
+const clsxMt = (m: { google: boolean; apple: boolean }) => (m.google || m.apple ? '' : 'mt-8');
+
 const OAUTH_ERRORS: Record<string, string> = {
-  google_unavailable: 'Google sign-in is not available right now. Use your phone or email instead.',
-  apple_unavailable: 'Apple sign-in is not available right now. Use your phone or email instead.',
+  google_unavailable: 'Google sign-in is not available right now. Use your mobile number instead.',
+  apple_unavailable: 'Apple sign-in is not available right now. Use your mobile number instead.',
   oauth_cancelled: 'Sign-in was cancelled.',
   oauth_state: 'Your sign-in session expired. Please try again.',
   oauth_failed: 'We couldn’t verify your account with the provider. Please try again.',
@@ -39,6 +41,21 @@ function AppleIcon() {
   );
 }
 
+function PasswordInput({ id, value, onChange, autoComplete, invalid }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean }) {
+  const [show, setShow] = useState(false);
+  return (
+    <Input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={autoComplete === 'new-password' ? 8 : 1} maxLength={128}
+      value={value} onChange={(e) => onChange(e.target.value)} invalid={invalid}
+      suffix={
+        <button type="button" onClick={() => setShow((v) => !v)} className="rounded p-1 text-ink-400 hover:text-ink-700" aria-label={show ? 'Hide password' : 'Show password'}>
+          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </button>
+      } />
+  );
+}
+
+type View = 'password' | 'otp' | 'reset';
+
 export function Login() {
   const { data: cfg, isLoading } = useConfig();
   const [params] = useSearchParams();
@@ -52,10 +69,17 @@ export function Login() {
   const [error, setError] = useState<string | null>(params.get('error') ? OAUTH_ERRORS[params.get('error')!] ?? 'Sign-in failed. Please try again.' : null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [view, setView] = useState<View>('password');
+  const [pwMode, setPwMode] = useState<'signin' | 'register'>(params.get('mode') === 'register' ? 'register' : 'signin');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [fields, setFields] = useState<Record<string, string>>({});
   const next = params.get('next')?.startsWith('/app') ? params.get('next')! : '/app';
 
   useEffect(() => {
     if (methods && !methods.phone && methods.email) setChannel('email');
+    if (methods && !methods.password && (methods.phone || methods.email)) setView('otp');
   }, [methods]);
   useEffect(() => {
     if (!challenge) return;
@@ -65,7 +89,66 @@ export function Login() {
 
   const resendIn = challenge ? Math.max(0, Math.ceil((new Date(challenge.resendAvailableAt).getTime() - now) / 1000)) : 0;
   const otpMethods = methods ? [methods.phone && 'sms', methods.email && 'email'].filter(Boolean) as ('sms' | 'email')[] : [];
-  const noMethods = methods && !methods.phone && !methods.email && !methods.google && !methods.apple;
+  const noMethods = methods && !methods.password && !methods.phone && !methods.email && !methods.google && !methods.apple;
+
+  const fail = (err: unknown) => {
+    setError(err instanceof ApiError ? err.message : 'Something went wrong.');
+    setFields(err instanceof ApiError ? err.fields : {});
+  };
+  const enter = (user: Me) => {
+    qc.setQueryData(['me'], user);
+    navigate(user.needsOnboarding ? '/onboarding' : next, { replace: true });
+  };
+
+  async function submitPassword(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setFields({});
+    setBusy(true);
+    try {
+      const r = pwMode === 'register'
+        ? await api.post<{ user: Me }>('/auth/password/register', { fullName, phone, password })
+        : await api.post<{ user: Me }>('/auth/password/login', { phone, password });
+      enter(r.user);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startReset(e?: FormEvent) {
+    e?.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const c = await api.post<Challenge>('/auth/password/reset/start', { phone });
+      setChallenge(c);
+      setCode('');
+      setPassword('');
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function completeReset(e: FormEvent) {
+    e.preventDefault();
+    if (!challenge) return;
+    setError(null);
+    setFields({});
+    setBusy(true);
+    try {
+      const r = await api.post<{ user: Me }>('/auth/password/reset/complete', { challengeId: challenge.challengeId, code, password });
+      enter(r.user);
+    } catch (err) {
+      fail(err);
+      if (err instanceof ApiError && ['otp_locked', 'otp_expired'].includes(err.code)) setCode('');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
@@ -88,8 +171,7 @@ export function Login() {
     setBusy(true);
     try {
       const r = await api.post<{ user: Me; isNewUser: boolean }>('/auth/otp/verify', { challengeId: challenge.challengeId, code: value });
-      qc.setQueryData(['me'], r.user);
-      navigate(r.user.needsOnboarding ? '/onboarding' : next, { replace: true });
+      enter(r.user);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong.');
       if (err instanceof ApiError && ['otp_locked', 'otp_expired'].includes(err.code)) setCode('');
@@ -106,9 +188,10 @@ export function Login() {
         <Logo tone="light" className="relative" />
         <div className="relative mt-auto max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">Borrow with clarity.<br />Lend with confidence.</h2>
-          <p className="mt-4 text-ink-300">One verified account gives you both a borrower and a lender workspace. Switch any time.</p>
+          <p className="mt-4 text-ink-300">One verified account to borrow, lend and exchange cash. Switch any time.</p>
           <ul className="mt-8 space-y-3 text-sm text-ink-300">
             <li>• Every member is KYC-verified before transacting</li>
+            <li>• Swap cash and UPI with verified cash givers nearby</li>
             <li>• Exact monthly instalment shown before you accept</li>
             <li>• Every payment confirmed by both sides</li>
           </ul>
@@ -118,18 +201,57 @@ export function Login() {
       <main className="flex flex-col px-5 py-8 sm:px-10">
         <div className="lg:hidden"><Logo /></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          {!challenge ? (
+          {challenge && view === 'reset' ? (
             <>
-              <h1 className="text-2xl font-semibold text-ink-900">Sign in or create an account</h1>
-              <p className="mt-1.5 text-sm text-ink-500">We’ll send a one-time code. New here? Your account is created when you verify.</p>
-
+              <button onClick={() => { setChallenge(null); setError(null); }} className="mb-6 inline-flex items-center gap-1.5 self-start text-sm text-ink-500 hover:text-ink-800">
+                <ArrowLeft className="size-4" /> Back
+              </button>
+              <h1 className="text-2xl font-semibold text-ink-900">Choose a new password</h1>
+              <p className="mt-1.5 text-sm text-ink-500">If an account uses <span className="font-medium text-ink-800">{challenge.maskedDestination}</span>, we sent it a 6-digit code.</p>
               {error && <Alert tone="danger" className="mt-6">{error}</Alert>}
+              <form className="mt-8 space-y-5" onSubmit={completeReset}>
+                <OtpInput value={code} autoFocus invalid={!!fields.code} disabled={busy} onChange={setCode} />
+                <Field label="New password" htmlFor="newpw" hint="At least 8 characters. A short phrase is easy to remember and hard to guess." error={fields.password}>
+                  <PasswordInput id="newpw" value={password} onChange={setPassword} autoComplete="new-password" invalid={!!fields.password} />
+                </Field>
+                <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length !== 6 || password.length < 8}>Reset password and sign in</Button>
+              </form>
+              <div className="mt-5 text-center text-sm text-ink-500">
+                {resendIn > 0 ? <span>Resend code in <span className="tnum font-medium text-ink-700">{resendIn}s</span></span>
+                  : <button className="font-medium text-brand-700 hover:text-brand-800" onClick={() => startReset()} disabled={busy}>Resend code</button>}
+              </div>
+            </>
+          ) : view === 'reset' ? (
+            <>
+              <button onClick={() => { setView('password'); setError(null); }} className="mb-6 inline-flex items-center gap-1.5 self-start text-sm text-ink-500 hover:text-ink-800">
+                <ArrowLeft className="size-4" /> Back to sign in
+              </button>
+              <h1 className="text-2xl font-semibold text-ink-900">Reset your password</h1>
+              <p className="mt-1.5 text-sm text-ink-500">Enter the mobile number on your account. We’ll text you a code.</p>
+              {error && <Alert tone="danger" className="mt-6">{error}</Alert>}
+              <form className="mt-8" onSubmit={startReset}>
+                <Field label="Mobile number" htmlFor="rphone" error={fields.phone}>
+                  <Input id="rphone" type="tel" inputMode="tel" autoComplete="tel" required prefix="+91" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </Field>
+                <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>Send code</Button>
+              </form>
+            </>
+          ) : !challenge ? (
+            <>
+              <h1 className="text-2xl font-semibold text-ink-900">{view === 'password' && pwMode === 'register' ? 'Create your account' : 'Welcome to AuraCash'}</h1>
+              <p className="mt-1.5 text-sm text-ink-500">
+                {view === 'password'
+                  ? pwMode === 'register' ? 'Sign up with your mobile number and a password.' : 'Sign in with your mobile number and password.'
+                  : 'We’ll send a one-time code. New here? Your account is created when you verify.'}
+              </p>
+
+              {error && !Object.keys(fields).length && <Alert tone="danger" className="mt-6">{error}</Alert>}
 
               {isLoading ? (
                 <div className="mt-8 space-y-3"><Skeleton className="h-11" /><Skeleton className="h-11" /><Skeleton className="h-11" /></div>
               ) : noMethods ? (
                 <Alert tone="warning" title="Sign-in is not configured" className="mt-6">
-                  No sign-in provider has been configured for this deployment yet. An administrator needs to add SMS, email or OAuth credentials.
+                  No sign-in method has been turned on for this site yet. Please check back soon.
                 </Alert>
               ) : (
                 <>
@@ -145,40 +267,73 @@ export function Login() {
                           <AppleIcon /> Continue with Apple
                         </a>
                       )}
+                      <div className="my-4 flex items-center gap-3 text-xs text-ink-400"><span className="h-px flex-1 bg-ink-200" />or<span className="h-px flex-1 bg-ink-200" /></div>
                     </div>
                   )}
 
-                  {otpMethods.length > 0 && (
-                    <>
-                      {(methods?.google || methods?.apple) && (
-                        <div className="my-6 flex items-center gap-3 text-xs text-ink-400"><span className="h-px flex-1 bg-ink-200" />or<span className="h-px flex-1 bg-ink-200" /></div>
-                      )}
-                      <form onSubmit={sendCode} className={methods?.google || methods?.apple ? '' : 'mt-8'}>
-                        {otpMethods.length > 1 && (
-                          <Segmented className="mb-4 w-full" value={channel} onChange={(v) => { setChannel(v); setDestination(''); setError(null); }}
-                            ariaLabel="Sign-in method"
-                            options={[{ value: 'sms', label: <><Smartphone className="size-3.5" />Phone</> }, { value: 'email', label: <><Mail className="size-3.5" />Email</> }]} />
-                        )}
-                        {channel === 'sms' ? (
-                          <Field label="Mobile number" htmlFor="dest">
-                            <Input id="dest" type="tel" inputMode="tel" autoComplete="tel" required prefix="+91" placeholder="98765 43210"
-                              value={destination} onChange={(e) => setDestination(e.target.value)} />
-                          </Field>
-                        ) : (
-                          <Field label="Email address" htmlFor="dest">
-                            <Input id="dest" type="email" autoComplete="email" required placeholder="you@example.com"
-                              value={destination} onChange={(e) => setDestination(e.target.value)} />
-                          </Field>
-                        )}
-                        <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>Send code</Button>
-                      </form>
-                    </>
+                  {methods?.password && otpMethods.length > 0 && (
+                    <Segmented className={clsxMt(methods) + ' mb-5 w-full'} value={view === 'otp' ? 'otp' : 'password'} ariaLabel="Sign-in method"
+                      onChange={(v) => { setView(v); setError(null); setFields({}); }}
+                      options={[{ value: 'password', label: <><KeyRound className="size-3.5" />Password</> }, { value: 'otp', label: <><Smartphone className="size-3.5" />One-time code</> }]} />
                   )}
+
+                  {view === 'password' && methods?.password ? (
+                    <form onSubmit={submitPassword} className={(methods.google || methods.apple || otpMethods.length) ? 'space-y-4' : 'mt-8 space-y-4'} noValidate>
+                      {pwMode === 'register' && (
+                        <Field label="Full name" htmlFor="name" error={fields.fullName}>
+                          <Input id="name" autoComplete="name" required maxLength={80} placeholder="As on your PAN card" value={fullName} onChange={(e) => setFullName(e.target.value)} invalid={!!fields.fullName} />
+                        </Field>
+                      )}
+                      <Field label="Mobile number" htmlFor="phone" error={fields.phone}>
+                        <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" required prefix="+91" placeholder="98765 43210"
+                          value={phone} onChange={(e) => setPhone(e.target.value)} invalid={!!fields.phone} />
+                      </Field>
+                      <Field label="Password" htmlFor="pw" error={fields.password}
+                        hint={pwMode === 'register' ? 'At least 8 characters. Don’t reuse a password from another site.' : undefined}>
+                        <PasswordInput id="pw" value={password} onChange={setPassword} autoComplete={pwMode === 'register' ? 'new-password' : 'current-password'} invalid={!!fields.password} />
+                      </Field>
+                      {pwMode === 'signin' && (
+                        <div className="-mt-1 text-right text-[13px]">
+                          {methods.phone
+                            ? <button type="button" className="font-medium text-brand-700 hover:text-brand-800" onClick={() => { setView('reset'); setError(null); setFields({}); }}>Forgot password?</button>
+                            : <Link to="/help" className="text-ink-500 hover:text-ink-800">Forgot password? Contact support</Link>}
+                        </div>
+                      )}
+                      <Button type="submit" size="lg" className="w-full" loading={busy}>{pwMode === 'register' ? 'Create account' : 'Sign in'}</Button>
+                      <p className="text-center text-sm text-ink-500">
+                        {pwMode === 'register' ? 'Already have an account? ' : 'New to AuraCash? '}
+                        <button type="button" className="font-medium text-brand-700 hover:text-brand-800"
+                          onClick={() => { setPwMode(pwMode === 'register' ? 'signin' : 'register'); setError(null); setFields({}); }}>
+                          {pwMode === 'register' ? 'Sign in' : 'Create an account'}
+                        </button>
+                      </p>
+                    </form>
+                  ) : otpMethods.length > 0 ? (
+                    <form onSubmit={sendCode} className={(methods?.google || methods?.apple || methods?.password) ? '' : 'mt-8'}>
+                      {otpMethods.length > 1 && (
+                        <Segmented className="mb-4 w-full" value={channel} onChange={(v) => { setChannel(v); setDestination(''); setError(null); }}
+                          ariaLabel="Code delivery"
+                          options={[{ value: 'sms', label: <><Smartphone className="size-3.5" />Phone</> }, { value: 'email', label: <><Mail className="size-3.5" />Email</> }]} />
+                      )}
+                      {channel === 'sms' ? (
+                        <Field label="Mobile number" htmlFor="dest">
+                          <Input id="dest" type="tel" inputMode="tel" autoComplete="tel" required prefix="+91" placeholder="98765 43210"
+                            value={destination} onChange={(e) => setDestination(e.target.value)} />
+                        </Field>
+                      ) : (
+                        <Field label="Email address" htmlFor="dest">
+                          <Input id="dest" type="email" autoComplete="email" required placeholder="you@example.com"
+                            value={destination} onChange={(e) => setDestination(e.target.value)} />
+                        </Field>
+                      )}
+                      <Button type="submit" size="lg" className="mt-4 w-full" loading={busy}>Send code</Button>
+                    </form>
+                  ) : null}
                 </>
               )}
               <p className="mt-8 text-xs leading-relaxed text-ink-400">
                 By continuing you agree to AuraCash’s terms and acknowledge the <Link to="/disclosures" className="underline hover:text-ink-600">risk disclosures</Link>.
-                Lost access to your phone? Sign in with your email, Google or Apple account and update your number from Profile, or <Link to="/help" className="underline hover:text-ink-600">contact support</Link>.
+                Need help getting in? <Link to="/help" className="underline hover:text-ink-600">Contact support</Link>.
               </p>
             </>
           ) : (

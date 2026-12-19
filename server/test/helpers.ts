@@ -56,6 +56,7 @@ export function client(h: Harness) {
     get: (url: string) => agent.get(url),
     post: (url: string, body?: object) => agent.post(url).set(H).send(body ?? {}),
     patch: (url: string, body?: object) => agent.patch(url).set(H).send(body ?? {}),
+    put: (url: string, body?: object) => agent.put(url).set(H).send(body ?? {}),
     del: (url: string) => agent.delete(url).set(H),
   };
 }

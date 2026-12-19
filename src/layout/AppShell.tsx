@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
-  ArrowLeftRight, Bell, BadgeCheck, ChevronDown, FileText, Gauge, HandCoins, Inbox, Landmark, LayoutGrid, LogOut, Menu,
+  ArrowLeftRight, Bell, BadgeCheck, ChevronDown, MapPin, Scale, Search, FileText, Gauge, HandCoins, Inbox, Landmark, LayoutGrid, LogOut, Menu,
   PlusCircle, Receipt, Shield, ShieldCheck, Store, User, Users, X, LifeBuoy,
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
@@ -27,6 +27,12 @@ const lendNav: NavItem[] = [
   { to: '/app/lend/offers', label: 'My offers', icon: <HandCoins /> },
   { to: '/app/lend/agreements', label: 'Lending agreements', icon: <Landmark /> },
 ];
+const cashNav: NavItem[] = [
+  { to: '/app/cash', label: 'Overview', icon: <LayoutGrid />, end: true },
+  { to: '/app/cash/find', label: 'Find cash', icon: <Search /> },
+  { to: '/app/cash/exchanges', label: 'My exchanges', icon: <ArrowLeftRight /> },
+  { to: '/app/cash/point', label: 'My cash point', icon: <MapPin /> },
+];
 const sharedNav: NavItem[] = [
   { to: '/app/transactions', label: 'Transactions', icon: <Receipt /> },
   { to: '/app/notifications', label: 'Notifications', icon: <Bell /> },
@@ -41,6 +47,7 @@ const adminNav: NavItem[] = [
   { to: '/app/admin/kyc', label: 'KYC queue', icon: <ShieldCheck /> },
   { to: '/app/admin/requests', label: 'Request review', icon: <Inbox /> },
   { to: '/app/admin/users', label: 'Members', icon: <Users /> },
+  { to: '/app/admin/cash', label: 'Cash disputes', icon: <Scale /> },
 ];
 
 function useLogout() {
@@ -56,12 +63,12 @@ function useLogout() {
 
 function ModeSwitch({ mode, onChange, className }: { mode: Mode; onChange: (m: Mode) => void; className?: string }) {
   return (
-    <div className={clsx('grid grid-cols-2 rounded-xl bg-ink-100 p-1', className)} role="tablist" aria-label="Account mode">
-      {(['borrow', 'lend'] as const).map((m) => (
+    <div className={clsx('grid grid-cols-3 rounded-xl bg-ink-100 p-1', className)} role="tablist" aria-label="Account mode">
+      {(['borrow', 'lend', 'cash'] as const).map((m) => (
         <button key={m} role="tab" aria-selected={mode === m} onClick={() => onChange(m)}
           className={clsx('rounded-lg py-1.5 text-[13px] font-medium transition-all',
             mode === m ? 'bg-white text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800')}>
-          {m === 'borrow' ? 'Borrow' : 'Lend'}
+          {m === 'borrow' ? 'Borrow' : m === 'lend' ? 'Lend' : 'Cash'}
         </button>
       ))}
     </div>
@@ -119,8 +126,8 @@ export function AppShell() {
     return () => document.removeEventListener('mousedown', close);
   }, [menu]);
 
-  const switchMode = (m: Mode) => { setLastMode(m); navigate(m === 'lend' ? '/app/lend' : '/app/borrow'); };
-  const primary = mode === 'lend' ? lendNav : borrowNav;
+  const switchMode = (m: Mode) => { setLastMode(m); navigate(`/app/${m}`); };
+  const primary = mode === 'lend' ? lendNav : mode === 'cash' ? cashNav : borrowNav;
   const ks = kycStatus[(me?.kycStatus ?? 'not_started') as keyof typeof kycStatus];
 
   const sidebar = (onNav?: () => void) => (
@@ -160,7 +167,9 @@ export function AppShell() {
 
   const mobileTabs: NavItem[] = mode === 'lend'
     ? [lendNav[0], lendNav[1], lendNav[2], { to: '/app/transactions', label: 'Activity', icon: <ArrowLeftRight /> }]
-    : [borrowNav[0], borrowNav[1], { to: '/app/borrow/requests/new', label: 'Request', icon: <PlusCircle /> }, borrowNav[2]];
+    : mode === 'cash'
+      ? [cashNav[0], cashNav[1], { ...cashNav[2], label: 'Exchanges' }, { ...cashNav[3], label: 'Cash point' }]
+      : [borrowNav[0], borrowNav[1], { to: '/app/borrow/requests/new', label: 'Request', icon: <PlusCircle /> }, borrowNav[2]];
 
   return (
     <div className="min-h-dvh bg-ink-50">
@@ -186,11 +195,11 @@ export function AppShell() {
           <button className="-ml-1 rounded-lg p-2 text-ink-600 hover:bg-ink-100 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu className="size-5" /></button>
           <div className="lg:hidden"><Logo to="/app" /></div>
           <div className="hidden items-center gap-2 text-[13px] text-ink-500 lg:flex">
-            <span className={clsx('size-2 rounded-full', mode === 'lend' ? 'bg-emerald-500' : 'bg-brand-500')} />
-            {mode === 'lend' ? 'Lending workspace' : 'Borrowing workspace'}
+            <span className={clsx('size-2 rounded-full', mode === 'lend' ? 'bg-emerald-500' : mode === 'cash' ? 'bg-amber-500' : 'bg-brand-500')} />
+            {mode === 'lend' ? 'Lending workspace' : mode === 'cash' ? 'Cash exchange' : 'Borrowing workspace'}
           </div>
           <div className="flex-1" />
-          <ModeSwitch mode={mode} onChange={switchMode} className="hidden w-44 sm:grid lg:hidden" />
+          <ModeSwitch mode={mode} onChange={switchMode} className="hidden w-56 sm:grid lg:hidden" />
           <Link to="/app/notifications" className="relative rounded-xl p-2.5 text-ink-500 hover:bg-ink-100 hover:text-ink-800" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
             <Bell className="size-[18px]" />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-white ring-2 ring-ink-50">{unread > 9 ? '9+' : unread}</span>}

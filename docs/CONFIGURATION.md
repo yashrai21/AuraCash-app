@@ -82,3 +82,24 @@ Set these to match your regulatory obligations (see *Compliance* in ARCHITECTURE
 - **Background sweep:** each API instance expires stale listings and purges old OTP or session rows every 10 minutes.
   The sweep is idempotent, so running several instances is safe.
 - **Logs:** JSON lines on stdout/stderr. Codes, PANs and account numbers are never logged.
+
+
+## Mobile number + password sign-in
+
+On by default (`PASSWORD_SIGNIN=true`) and needs no provider. Passwords are hashed with scrypt; 10 wrong
+attempts lock the account for 15 minutes. A number registered this way is **unverified** until it is proven
+by SMS code. If the real owner later signs in with an SMS code, any password set by someone else is revoked
+and their sessions are signed out. "Forgot password" uses an SMS code, so it appears only once an SMS
+provider is configured; until then members recover access through support.
+
+## Cash exchange
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CASH_MIN_INR` | `100` | Smallest exchange a cash point may accept |
+| `CASH_MAX_INR` | `10000` | Largest exchange a cash point may accept |
+| `CASH_MAX_FEE_PERCENT` | `3` | Highest fee a cash giver may charge |
+
+Both members must be KYC-verified. AuraCash never holds the cash or the online payment: the online payer
+records the UTR, the payee confirms it, and the person receiving cash confirms it. Unanswered requests expire
+after 24 hours. Disputes appear under Admin → Cash disputes.

@@ -1,5 +1,6 @@
 import type { AppContext } from '../context.js';
 import { notify } from './platform.js';
+import { REQUEST_TTL_HOURS } from '../routes/cash.js';
 
 /** Expires listings whose window has closed and closes their pending offers. Idempotent. */
 export async function sweepExpired(ctx: AppContext) {
@@ -25,6 +26,23 @@ export async function sweepExpired(ctx: AppContext) {
     return rows.length;
   });
   if (expired) ctx.log('info', 'Expired listings', { count: expired });
+
+  // Cash requests the giver never answered.
+  const stale = await ctx.db.tx(async (c) => {
+    const rows = await ctx.db.query(
+      `UPDATE cash_exchanges SET status = 'expired', updated_at = now()
+        WHERE status = 'requested' AND created_at < now() - make_interval(hours => $1) RETURNING id, reference, customer_id`,
+      [REQUEST_TTL_HOURS], c,
+    );
+    for (const x of rows) {
+      await notify(ctx, x.customer_id, {
+        kind: 'cash_expired', title: 'Cash request expired',
+        body: `${x.reference} wasn't answered within ${REQUEST_TTL_HOURS} hours. Try another cash point.`, link: `/app/cash/exchanges/${x.id}`,
+      }, c);
+    }
+    return rows.length;
+  });
+  if (stale) ctx.log('info', 'Expired cash requests', { count: stale });
   await ctx.db.query(`DELETE FROM otp_challenges WHERE created_at < now() - interval '7 days'`);
   await ctx.db.query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days'`);
 }

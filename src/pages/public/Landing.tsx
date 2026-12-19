@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, BadgeCheck, CalendarClock, CheckCircle2, FileCheck2, HandCoins, Lock, Scale, Search, ShieldCheck, Sparkles, Users,
+  ArrowLeftRight, ArrowRight, BadgeCheck, CalendarClock, CheckCircle2, FileCheck2, HandCoins, Lock, MapPin, Scale, Search, ShieldCheck, Sparkles, Users,
 } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '../../layout/PublicLayout';
 import { buttonClass } from '../../ui';
@@ -55,6 +55,11 @@ const lenderSteps = [
   { icon: <HandCoins />, title: 'Make an offer', body: 'Set your own rate within the platform cap. Withdraw any time before it’s accepted.' },
   { icon: <ShieldCheck />, title: 'Fund directly', body: 'Transfer to the borrower’s verified bank account and record the UTR.' },
   { icon: <CheckCircle2 />, title: 'Track repayments', body: 'Confirm each instalment as it arrives and watch your schedule in one place.' },
+];
+const cashSteps = [
+  { icon: <MapPin />, title: 'Find a cash point', body: 'Search verified cash givers by area or pincode. See their fee and limits up front.' },
+  { icon: <ArrowLeftRight />, title: 'Swap in person', body: 'Get cash for a UPI payment, or deposit cash and receive it online. Details are shared once they accept.' },
+  { icon: <HandCoins />, title: 'Both sides confirm', body: 'The online payment and the cash handover are each confirmed in the app before it completes.' },
 ];
 
 export function Landing() {
@@ -116,13 +121,14 @@ export function Landing() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-600">How it works</p>
-            <h2 className="mt-3 text-3xl font-semibold text-ink-900 sm:text-4xl">Two sides of one account</h2>
-            <p className="mt-4 text-ink-500">Switch between borrowing and lending from the same login. Your KYC, history and notifications follow you across both.</p>
+            <h2 className="mt-3 text-3xl font-semibold text-ink-900 sm:text-4xl">One account, three ways to use it</h2>
+            <p className="mt-4 text-ink-500">Borrow, lend, or swap cash and online money from the same login. Your KYC, history and notifications follow you everywhere.</p>
           </div>
-          <div className="mt-14 grid gap-6 lg:grid-cols-2">
+          <div className="mt-14 grid gap-6 lg:grid-cols-3">
             {[
               { title: 'Borrow', tag: 'For borrowers', steps: borrowerSteps, accent: 'bg-brand-600' },
               { title: 'Lend', tag: 'For lenders', steps: lenderSteps, accent: 'bg-emerald-600' },
+              { title: 'Cash exchange', tag: 'Cash ⇄ online money', steps: cashSteps, accent: 'bg-amber-500' },
             ].map((col) => (
               <div key={col.title} className="rounded-3xl border border-ink-200 bg-white p-7 shadow-card sm:p-9">
                 <div className="flex items-center gap-3">

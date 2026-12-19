@@ -3,6 +3,7 @@ import type { AppContext } from '../context.js';
 import { isUuid } from '../lib/validate.js';
 import { requireAuth } from '../middleware/session.js';
 import { lendingPolicy } from '../services/lending.js';
+import { cashPolicy } from './cash.js';
 import { integrationStatus } from '../config.js';
 
 export function miscRoutes(ctx: AppContext) {
@@ -13,7 +14,8 @@ export function miscRoutes(ctx: AppContext) {
     const s = integrationStatus(cfg);
     res.json({
       policy: lendingPolicy(cfg),
-      authMethods: { phone: s.sms, email: s.email, google: s.google, apple: s.apple },
+      cashPolicy: cashPolicy(cfg),
+      authMethods: { password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple },
       supportEmail: cfg.SUPPORT_EMAIL ?? null,
     });
   });
@@ -103,6 +105,37 @@ export function miscRoutes(ctx: AppContext) {
       // AuraCash does not custody funds, so there is no verified wallet balance to show.
       availableBalance: { status: 'not_linked' as const, amountPaise: null },
       repaymentsByMonth: months.map((m) => ({ month: m.month, expectedPaise: m.expected, receivedPaise: m.received })),
+    });
+  });
+
+  r.get('/dashboard/cash', requireAuth, async (req, res) => {
+    const id = req.user!.id;
+    const row = await db.one(
+      `SELECT
+        (SELECT count(*)::int FROM cash_exchanges WHERE customer_id = $1 AND status IN ('requested','accepted','disputed')) AS my_open,
+        (SELECT count(*)::int FROM cash_exchanges WHERE customer_id = $1 AND status = 'completed') AS my_completed,
+        (SELECT count(*)::int FROM cash_exchanges WHERE giver_id = $1 AND status = 'requested') AS incoming,
+        (SELECT count(*)::int FROM cash_exchanges WHERE giver_id = $1 AND status IN ('accepted','disputed')) AS giver_active,
+        (SELECT count(*)::int FROM cash_exchanges WHERE giver_id = $1 AND status = 'completed') AS giver_completed,
+        (SELECT COALESCE(sum(cash_paise),0) FROM cash_exchanges WHERE giver_id = $1 AND status = 'completed' AND direction = 'cash_out') AS cash_handed,
+        (SELECT COALESCE(sum(cash_paise),0) FROM cash_exchanges WHERE giver_id = $1 AND status = 'completed' AND direction = 'cash_in') AS cash_taken,
+        (SELECT COALESCE(sum(fee_paise),0) FROM cash_exchanges WHERE giver_id = $1 AND status = 'completed') AS fees_earned,
+        (SELECT count(*)::int FROM cash_exchanges x WHERE x.status = 'accepted' AND (
+           (x.online_reported_at IS NOT NULL AND x.online_confirmed_at IS NULL
+              AND (CASE WHEN x.direction = 'cash_out' THEN x.giver_id ELSE x.customer_id END) = $1)
+           OR (x.cash_confirmed_at IS NULL AND (CASE WHEN x.direction = 'cash_out' THEN x.customer_id ELSE x.giver_id END) = $1))) AS needs_me`,
+      [id],
+    );
+    res.json({
+      myOpenExchanges: row!.my_open,
+      myCompletedExchanges: row!.my_completed,
+      incomingRequests: row!.incoming,
+      giverActiveExchanges: row!.giver_active,
+      giverCompletedExchanges: row!.giver_completed,
+      cashHandedOutPaise: row!.cash_handed,
+      cashTakenInPaise: row!.cash_taken,
+      feesEarnedPaise: row!.fees_earned,
+      needsMyAction: row!.needs_me,
     });
   });
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import type {
-  AgreementSummary, BorrowerOffer, CashRequest, Installment, LenderOffer, Listing, Me, Notification, Agreement, PublicConfig, Transaction,
+  AgreementSummary, BorrowerOffer, CashExchange, CashPoint, CashRequest, Installment, LenderOffer, Listing, Me, Notification, Agreement, PublicConfig, Transaction,
 } from './types';
 import { useToast } from '../ui/toast';
 
@@ -31,6 +31,37 @@ export const useBorrowerDashboard = () =>
   useQuery({ queryKey: ['dashboard', 'borrower'], queryFn: () => api.get<any>('/dashboard/borrower') });
 export const useLenderDashboard = () =>
   useQuery({ queryKey: ['dashboard', 'lender'], queryFn: () => api.get<any>('/dashboard/lender') });
+
+export const useCashDashboard = () =>
+  useQuery({ queryKey: ['dashboard', 'cash'], queryFn: () => api.get<any>('/dashboard/cash') });
+
+export const useMyCashPoint = () =>
+  useQuery({ queryKey: ['cash', 'my-point'], queryFn: async () => (await api.get<{ point: CashPoint | null }>('/cash/my-point')).point });
+
+export const useCashPoints = (params: Record<string, string>, enabled = true) => {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '')).toString();
+  return useQuery({
+    queryKey: ['cash', 'points', qs],
+    queryFn: async () => (await api.get<{ points: CashPoint[] }>(`/cash/points?${qs}`)).points,
+    placeholderData: (prev) => prev,
+    enabled,
+  });
+};
+
+export const useCashExchanges = (role: 'customer' | 'giver') =>
+  useQuery({
+    queryKey: ['cash', 'exchanges', role],
+    queryFn: async () => (await api.get<{ exchanges: CashExchange[] }>(`/cash/exchanges?role=${role}`)).exchanges,
+  });
+
+export const useCashExchange = (id: string) =>
+  useQuery({
+    queryKey: ['cash', 'exchanges', 'item', id],
+    queryFn: async () => (await api.get<{ exchange: CashExchange }>(`/cash/exchanges/${id}`)).exchange,
+    enabled: !!id,
+    // Both people are usually standing together; keep the other side's confirmations fresh.
+    refetchInterval: (q) => (['requested', 'accepted'].includes(q.state.data?.status ?? '') ? 10_000 : false),
+  });
 
 export const useMyRequests = () =>
   useQuery({ queryKey: ['requests'], queryFn: async () => (await api.get<{ requests: CashRequest[] }>('/requests')).requests });

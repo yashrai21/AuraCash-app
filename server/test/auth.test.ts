@@ -11,7 +11,7 @@ test('reports configured sign-in methods only', async () => {
   const res = await request(h.app).get('/api/auth/methods');
   assert.equal(res.status, 200);
   // Test config sets no real provider credentials, so every method reports unconfigured.
-  assert.deepEqual(res.body, { phone: false, email: false, google: false, apple: false });
+  assert.deepEqual(res.body, { password: true, phone: false, email: false, google: false, apple: false });
 });
 
 test('public config is reachable without a session; private endpoints are not', async () => {
