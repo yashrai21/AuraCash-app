@@ -103,3 +103,11 @@ provider is configured; until then members recover access through support.
 Both members must be KYC-verified. AuraCash never holds the cash or the online payment: the online payer
 records the UTR, the payee confirms it, and the person receiving cash confirms it. Unanswered requests expire
 after 24 hours. Disputes appear under Admin → Cash disputes.
+
+
+## Making someone an admin
+
+Either run `npm run admin -- grant <mobile|email>` where you have a shell, or — on hosts without one,
+such as Render's free plan — set `ADMIN_PHONES` (comma-separated mobile numbers) and restart. Admin is
+granted at startup only, and only to accounts that already exist, so sign up first. Removing a number
+from the list does not revoke admin; use `npm run admin -- revoke` or the database for that.

@@ -87,6 +87,9 @@ const schema = z.object({
   CASH_MAX_FEE_PERCENT: z.coerce.number().min(0).max(20).default(3),
 
   SUPPORT_EMAIL: optional,
+
+  // Mobile numbers whose EXISTING accounts are made admins when the server starts (comma-separated).
+  ADMIN_PHONES: optional,
 });
 
 export type Config = z.infer<typeof schema>;

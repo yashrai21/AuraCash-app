@@ -36,6 +36,9 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
+      # Mobile numbers of EXISTING accounts to make admin at startup, comma-separated.
+      - key: ADMIN_PHONES
+        sync: false
       # SMS: set SMS_PROVIDER to msg91 or twilio and fill that provider's keys.
       - key: SMS_PROVIDER
         sync: false

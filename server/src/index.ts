@@ -6,6 +6,7 @@ import { createMessaging } from './services/messaging/index.js';
 import { integrationStatus } from './config.js';
 import { createApp } from './app.js';
 import { sweepExpired } from './services/sweeper.js';
+import { grantConfiguredAdmins } from './services/admins.js';
 import type { AppContext } from './context.js';
 
 const log: AppContext['log'] = (level, msg, meta) =>
@@ -16,6 +17,8 @@ async function main() {
   const db = new Database(cfg.DATABASE_URL, cfg.DATABASE_SSL);
   await migrate(db, (m) => log('info', m));
   const ctx: AppContext = { cfg, db, messaging: createMessaging(cfg), cipher: new FieldCipher(cfg.DATA_ENCRYPTION_KEY), log };
+
+  await grantConfiguredAdmins(ctx);
 
   const status = integrationStatus(cfg);
   for (const [name, ok] of Object.entries(status)) {
