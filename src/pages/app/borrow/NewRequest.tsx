@@ -6,7 +6,7 @@ import { api, ApiError } from '../../../lib/api';
 import { useAction, useConfig, useMe, useRequest } from '../../../lib/queries';
 import type { CashRequest } from '../../../lib/types';
 import { estimateInstallment, money, rupees } from '../../../lib/format';
-import { Button, Card, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '../../../ui';
+import { Alert, Button, ButtonLink, Card, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '../../../ui';
 import { BackLink, KycNotice } from '../shared';
 
 export default function NewRequest() {
@@ -24,6 +24,7 @@ export default function NewRequest() {
   const [tenure, setTenure] = useState<number | null>(null);
   const [maxRate, setMaxRate] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [kycBlock, setKycBlock] = useState(false);
 
   useEffect(() => {
     const r = existing.data?.request;
@@ -72,7 +73,24 @@ export default function NewRequest() {
   if (isLoading || !policy || (!!editId && existing.isLoading)) return <PageSkeleton />;
   const amountError = fields.amount ?? (amt && (amt < policy.minAmount || amt > policy.maxAmount) ? `Enter between ${rupees(policy.minAmount)} and ${rupees(policy.maxAmount)}.` : undefined);
   const quick = [5000, 10000, 25000, 50000].filter((q) => q >= policy.minAmount && q <= policy.maxAmount);
-  const valid = amt >= policy.minAmount && amt <= policy.maxAmount && purpose && tenure;
+  // Buttons stay clickable; a click shows what is still missing instead of a dead button.
+  const attempt = (submit: boolean) => {
+    const missing: Record<string, string> = {};
+    if (!amt) missing.amount = 'Enter how much you need.';
+    else if (amt < policy.minAmount || amt > policy.maxAmount) missing.amount = `Enter between ${rupees(policy.minAmount)} and ${rupees(policy.maxAmount)}.`;
+    if (!purpose) missing.purpose = 'Choose a purpose.';
+    if (!tenure) missing.tenureMonths = 'Choose a repayment period.';
+    setFields(missing);
+    if (Object.keys(missing).length) {
+      document.getElementById(missing.amount ? 'amount' : missing.purpose ? 'purpose' : 'tenure')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (submit && !verified) {
+      setKycBlock(true);
+      return;
+    }
+    save.mutate(submit);
+  };
 
   return (
     <>
@@ -82,7 +100,7 @@ export default function NewRequest() {
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-5 sm:p-7">
-          <form className="space-y-7" onSubmit={(e) => { e.preventDefault(); save.mutate(true); }}>
+          <form className="space-y-7" noValidate onSubmit={(e) => { e.preventDefault(); attempt(true); }}>
             <Field label="How much do you need?" htmlFor="amount" error={amountError}
               hint={`Between ${rupees(policy.minAmount)} and ${rupees(policy.maxAmount)}`}>
               <Input id="amount" inputMode="numeric" prefix="₹" placeholder="0" className="h-14 text-xl font-semibold tnum" invalid={!!amountError}
@@ -98,7 +116,7 @@ export default function NewRequest() {
             </Field>
 
             <Field label="Purpose" htmlFor="purpose" error={fields.purpose}>
-              <Select id="purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} invalid={!!fields.purpose}>
+              <Select id="purpose" value={purpose} onChange={(e) => { setPurpose(e.target.value); setFields(({ purpose: _p, ...f }) => f); }} invalid={!!fields.purpose}>
                 <option value="" disabled>Select a purpose</option>
                 {policy.purposes.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </Select>
@@ -109,11 +127,11 @@ export default function NewRequest() {
               <Textarea id="details" maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="e.g. Hospital bill for my father’s procedure; I’m salaried and paid on the 1st." />
             </Field>
 
-            <fieldset>
+            <fieldset id="tenure">
               <legend className="mb-1.5 text-[13px] font-medium text-ink-700">Repayment period</legend>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {policy.tenureOptions.map((t) => (
-                  <button type="button" key={t} onClick={() => setTenure(t)} aria-pressed={tenure === t}
+                  <button type="button" key={t} onClick={() => { setTenure(t); setFields(({ tenureMonths: _t, ...f }) => f); }} aria-pressed={tenure === t}
                     className={clsx('rounded-xl border py-2.5 text-sm font-medium transition-all', tenure === t ? 'border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-100' : 'border-ink-200 text-ink-700 hover:border-ink-300')}>
                     {t} {t === 1 ? 'month' : 'months'}
                   </button>
@@ -128,9 +146,18 @@ export default function NewRequest() {
                 onChange={(e) => setMaxRate(e.target.value.replace(/[^\d.]/g, '').slice(0, 5))} />
             </Field>
 
+            {Object.keys(fields).length > 0 && (
+              <Alert tone="danger">Please fix: {Object.values(fields).join(' ')}</Alert>
+            )}
+            {kycBlock && !verified && (
+              <Alert tone="warning" title={me!.kycStatus === 'pending' ? 'Your KYC is still under review' : 'Verify your identity to submit'}
+                action={me!.kycStatus !== 'pending' ? <ButtonLink to="/app/kyc" size="sm">Complete KYC</ButtonLink> : undefined}>
+                You can submit once your KYC is verified. Save it as a draft now and submit it then.
+              </Alert>
+            )}
             <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-6 sm:flex-row sm:justify-end">
-              <Button variant="secondary" disabled={!valid} loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)}>Save as draft</Button>
-              <Button type="submit" disabled={!valid || !verified} loading={save.isPending && save.variables === true} icon={<Send className="size-4" />}>Submit for review</Button>
+              <Button variant="secondary" loading={save.isPending && save.variables === false} onClick={() => attempt(false)}>Save as draft</Button>
+              <Button type="submit" loading={save.isPending && save.variables === true} icon={<Send className="size-4" />}>Submit for review</Button>
             </div>
           </form>
         </Card>
