@@ -24,6 +24,18 @@ export function createApp(ctx: AppContext) {
   app.disable('x-powered-by');
   if (ctx.cfg.TRUST_PROXY) app.set('trust proxy', 1);
 
+  // One public address. Requests to any other host (the onrender.com URL, www.) are sent to
+  // APP_ORIGIN, so sign-in never fails the Origin check. Health checks are left alone.
+  if (ctx.cfg.NODE_ENV === 'production') {
+    const canonicalHost = new URL(ctx.cfg.APP_ORIGIN).host;
+    app.use((req, res, next) => {
+      const host = req.get('host');
+      if (!host || host === canonicalHost || req.path === '/healthz') return next();
+      if (req.method === 'GET' || req.method === 'HEAD') return res.redirect(301, ctx.cfg.APP_ORIGIN + req.originalUrl);
+      return res.status(421).json({ error: { code: 'wrong_host', message: `Please use ${ctx.cfg.APP_ORIGIN}` } });
+    });
+  }
+
   app.use(
     helmet({
       contentSecurityPolicy: {
