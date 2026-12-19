@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
   ArrowLeftRight, Bell, BadgeCheck, ChevronDown, MapPin, Scale, Search, FileText, Gauge, HandCoins, Inbox, Landmark, LayoutGrid, LogOut, Menu,
-  PlusCircle, Receipt, Shield, ShieldCheck, Store, User, Users, X, LifeBuoy,
+  PlusCircle, Receipt, Shield, ShieldCheck, Store, User, Users, Video, X, LifeBuoy,
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -46,6 +46,7 @@ const accountNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { to: '/app/admin', label: 'Operations', icon: <Gauge />, end: true },
   { to: '/app/admin/kyc', label: 'KYC queue', icon: <ShieldCheck /> },
+  { to: '/app/admin/video-kyc', label: 'Video KYC', icon: <Video /> },
   { to: '/app/admin/requests', label: 'Request review', icon: <Inbox /> },
   { to: '/app/admin/users', label: 'Members', icon: <Users /> },
   { to: '/app/admin/cash', label: 'Cash disputes', icon: <Scale /> },

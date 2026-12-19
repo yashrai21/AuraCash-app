@@ -11,6 +11,7 @@ import { csrfGuard, errorHandler } from './middleware/security.js';
 import { notFound } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
+import { videoKycRoutes, adminVideoKycRoutes } from './routes/videoKyc.js';
 import { kycRoutes } from './routes/kyc.js';
 import { borrowerRoutes } from './routes/borrower.js';
 import { lenderRoutes } from './routes/lender.js';
@@ -41,7 +42,7 @@ export function createApp(ctx: AppContext) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: ["'self'", "'wasm-unsafe-eval'"], // face check runs as WebAssembly
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:'],
@@ -62,7 +63,10 @@ export function createApp(ctx: AppContext) {
   });
 
   const api = express.Router();
-  api.use(express.json({ limit: '32kb' }));
+  // Video KYC photos are the only large bodies.
+  const smallJson = express.json({ limit: '32kb' });
+  const photoJson = express.json({ limit: '600kb' });
+  api.use((req, res, next) => (/^\/admin\/video-kyc\/[^/]+\/photo$/.test(req.path) ? photoJson : smallJson)(req, res, next));
   api.use(express.urlencoded({ extended: false, limit: '16kb' })); // Apple form_post callback
   api.use(cookieParser());
   api.use((_req, res, next) => {
@@ -83,9 +87,11 @@ export function createApp(ctx: AppContext) {
 
   api.use('/auth', authRoutes(ctx));
   api.use('/me', meRoutes(ctx));
+  api.use('/kyc/video', videoKycRoutes(ctx));
   api.use('/kyc', kycRoutes(ctx));
   api.use('/requests', borrowerRoutes(ctx));
   api.use('/lender', lenderRoutes(ctx));
+  api.use('/admin/video-kyc', adminVideoKycRoutes(ctx));
   api.use('/admin', adminRoutes(ctx));
   api.use('/cash', cashRoutes(ctx));
   api.use(agreementRoutes(ctx));

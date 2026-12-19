@@ -35,6 +35,9 @@ const AdminKyc = lazyPage(() => import('./pages/app/admin/AdminKyc'));
 const AdminRequests = lazyPage(() => import('./pages/app/admin/AdminRequests'));
 const AdminUsers = lazyPage(() => import('./pages/app/admin/AdminUsers'));
 const AdminCash = lazyPage(() => import('./pages/app/admin/AdminCash'));
+const AdminVideoKycQueue = lazyPage(() => import('./pages/app/admin/AdminVideoKyc').then((m) => ({ default: m.AdminVideoKycQueue })));
+const AdminVideoKycCall = lazyPage(() => import('./pages/app/admin/AdminVideoKyc').then((m) => ({ default: m.AdminVideoKycCall })));
+const VideoKyc = lazyPage(() => import('./pages/app/kyc/VideoKyc'));
 const CashOverview = lazyPage(() => import('./pages/app/cash/CashOverview'));
 const FindCash = lazyPage(() => import('./pages/app/cash/FindCash'));
 const CashExchanges = lazyPage(() => import('./pages/app/cash/CashExchanges'));
@@ -83,6 +86,7 @@ export function App() {
             <Route path="notifications" element={<Notifications />} />
             <Route path="profile" element={<Profile />} />
             <Route path="kyc" element={<Kyc />} />
+            <Route path="kyc/video" element={<VideoKyc />} />
             <Route path="security" element={<Security />} />
             <Route path="admin" element={<RequireAdmin />}>
               <Route index element={<AdminOverview />} />
@@ -90,6 +94,8 @@ export function App() {
               <Route path="requests" element={<AdminRequests />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="cash" element={<AdminCash />} />
+              <Route path="video-kyc" element={<AdminVideoKycQueue />} />
+              <Route path="video-kyc/:id" element={<AdminVideoKycCall />} />
             </Route>
           </Route>
         </Route>

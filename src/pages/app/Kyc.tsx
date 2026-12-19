@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Lock, ShieldCheck } from 'lucide-react';
+import { Clock, Lock, ShieldCheck, Video } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useAction, useMe } from '../../lib/queries';
 import { date, money } from '../../lib/format';
 import { occupationLabel } from '../../lib/labels';
-import { Alert, Button, Card, CardHeader, DescriptionList, ErrorState, Field, Input, PageHeader, PageSkeleton, Select } from '../../ui';
+import { Alert, Button, ButtonLink, Card, CardHeader, DescriptionList, ErrorState, Field, Input, PageHeader, PageSkeleton, Select } from '../../ui';
 
 interface KycResponse {
   states: string[]; occupations: string[];
@@ -55,7 +55,12 @@ export default function Kyc() {
     <>
       <PageHeader title="KYC verification" description="Required for both borrowing and lending. You only do this once." />
       {k?.status === 'verified' && <Alert tone="success" title="Your identity is verified" className="mb-6">Verified on {date(k.reviewedAt)}. Contact support if any verified details change.</Alert>}
-      {k?.status === 'pending' && <Alert tone="info" title="Under review" className="mb-6">Submitted {date(k.submittedAt)}. Our team usually reviews within one business day; we’ll notify you.</Alert>}
+      {k?.status === 'pending' && (
+        <Alert tone="info" title="Under review — finish faster with video KYC" className="mb-6"
+          action={<ButtonLink to="/app/kyc/video" size="sm" icon={<Video className="size-4" />}>Start video KYC</ButtonLink>}>
+          Submitted {date(k.submittedAt)}. Join a short live video call with a KYC officer to get verified, usually in under 5 minutes. Keep your PAN card ready.
+        </Alert>
+      )}
       {k?.status === 'rejected' && !editing && (
         <Alert tone="danger" title="We couldn’t verify your details" className="mb-6" action={<Button size="sm" onClick={() => setEditing(true)}>Update & resubmit</Button>}>{k.rejectionReason}</Alert>
       )}

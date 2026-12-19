@@ -45,6 +45,9 @@ export async function sweepExpired(ctx: AppContext) {
     return rows.length;
   });
   if (stale) ctx.log('info', 'Expired cash requests', { count: stale });
+  // Video KYC: drop abandoned queue entries and the connection set-up messages of finished calls.
+  await ctx.db.query(`UPDATE video_kyc_sessions SET status = 'missed', ended_at = now() WHERE status = 'waiting' AND customer_seen_at < now() - interval '2 minutes'`);
+  await ctx.db.query(`DELETE FROM video_kyc_signals s USING video_kyc_sessions v WHERE v.id = s.session_id AND v.status NOT IN ('waiting', 'live') AND s.created_at < now() - interval '1 hour'`);
   await ctx.db.query(`DELETE FROM otp_challenges WHERE created_at < now() - interval '7 days'`);
   await ctx.db.query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days'`);
 }

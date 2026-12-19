@@ -44,6 +44,11 @@ const schema = z.object({
   OTP_MAX_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(20),
 
   // SMS — choose one provider.
+  // Video KYC calls: STUN finds a direct route; a TURN relay is needed on some mobile and office networks.
+  STUN_URLS: optional,
+  TURN_URLS: optional,
+  TURN_USERNAME: optional,
+  TURN_CREDENTIAL: optional,
   SMS_PROVIDER: z.enum(['msg91', 'twilio', '']).optional(),
   MSG91_AUTH_KEY: optional,
   MSG91_OTP_TEMPLATE_ID: optional,

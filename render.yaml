@@ -67,6 +67,14 @@ services:
       - key: EMAIL_FROM
         sync: false
       # Google
+      # Video KYC: optional TURN relay for networks where a direct call can't connect
+      # (e.g. some mobile carriers). Free STUN servers are used when these are empty.
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
