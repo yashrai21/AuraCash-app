@@ -289,6 +289,9 @@ export function cashRoutes(ctx: AppContext) {
       if (body.direction === 'cash_out' && !p.offers_cash_out) throw badRequest('This cash point doesn’t hand out cash.', 'service_unavailable');
       if (body.direction === 'cash_in' && !p.offers_cash_in) throw badRequest('This cash point doesn’t accept cash deposits.', 'service_unavailable');
       const cash = body.amount * 100;
+      if (body.amount < cfg.CASH_MIN_INR || body.amount > cfg.CASH_MAX_INR) {
+        throw badRequest(`Cash exchanges range from ${inr(cfg.CASH_MIN_INR * 100)} to ${inr(cfg.CASH_MAX_INR * 100)}.`, 'amount_out_of_range');
+      }
       if (cash < p.min_paise || cash > p.max_paise) {
         throw badRequest(`This cash point handles ${inr(p.min_paise)} to ${inr(p.max_paise)}.`, 'amount_out_of_range');
       }

@@ -67,7 +67,7 @@ The ID token is verified against Apple's JWKS. Apple only sends the user's name 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MIN_REQUEST_INR` / `MAX_REQUEST_INR` | 1,000 / 50,000 | Request size bounds |
+| `MIN_REQUEST_INR` / `MAX_REQUEST_INR` | 100 / 50,000 | Request size bounds |
 | `MAX_INTEREST_RATE_PERCENT` | 36 | Cap on lender APR |
 | `TENURE_OPTIONS_MONTHS` | 1,3,6,9,12,18,24 | Allowed repayment periods |
 | `LISTING_DAYS` | 14 | How long an approved request accepts offers |
@@ -96,7 +96,7 @@ provider is configured; until then members recover access through support.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CASH_MIN_INR` | `100` | Smallest exchange a cash point may accept |
+| `CASH_MIN_INR` | `500` | Smallest exchange a cash point may accept |
 | `CASH_MAX_INR` | `10000` | Largest exchange a cash point may accept |
 | `CASH_MAX_FEE_PERCENT` | `3` | Highest fee a cash giver may charge |
 

@@ -72,7 +72,7 @@ const schema = z.object({
   APPLE_PRIVATE_KEY: optional, // contents of the .p8 file; literal "\n" sequences are accepted
 
   // Lending policy
-  MIN_REQUEST_INR: z.coerce.number().int().positive().default(1000),
+  MIN_REQUEST_INR: z.coerce.number().int().positive().default(100),
   MAX_REQUEST_INR: z.coerce.number().int().positive().default(50000),
   MAX_INTEREST_RATE_PERCENT: z.coerce.number().positive().max(100).default(36),
   LISTING_DAYS: z.coerce.number().int().positive().default(14),
@@ -82,7 +82,7 @@ const schema = z.object({
     .transform((s) => s.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0)),
 
   // Cash exchange policy
-  CASH_MIN_INR: z.coerce.number().int().positive().default(100),
+  CASH_MIN_INR: z.coerce.number().int().positive().default(500),
   CASH_MAX_INR: z.coerce.number().int().positive().default(10000),
   CASH_MAX_FEE_PERCENT: z.coerce.number().min(0).max(20).default(3),
 

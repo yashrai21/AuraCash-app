@@ -230,3 +230,12 @@ test('open request limit', async () => {
   for (let i = 0; i < 3; i++) assert.equal((await b.post('/api/requests', { amount: 2000, purpose: 'other', tenureMonths: 1 })).status, 201);
   assert.equal((await b.post('/api/requests', { amount: 2000, purpose: 'other', tenureMonths: 1 })).body.error.code, 'too_many_open');
 });
+
+test('minimum request is ₹100', async () => {
+  const u = await signIn(h, '9877777777', 'Small Amount');
+  assert.equal((await u.post('/api/requests', { amount: 99, purpose: 'emergency', tenureMonths: 1 })).status, 400);
+  const ok = await u.post('/api/requests', { amount: 100, purpose: 'emergency', tenureMonths: 1 });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.request.amountPaise, 100_00);
+  assert.equal((await u.get('/api/config')).body.policy.minAmount, 100);
+});

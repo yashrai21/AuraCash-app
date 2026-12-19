@@ -34,7 +34,7 @@ function PointForm() {
         feePercent: String(p.feeRate), upiId: p.upiId ?? '', isActive: p.isActive,
       });
     } else if (policy && q.isSuccess) {
-      setF((v) => ({ ...v, minAmount: v.minAmount || String(Math.max(policy.minAmount, 500)), maxAmount: v.maxAmount || String(Math.min(policy.maxAmount, 5000)) }));
+      setF((v) => ({ ...v, minAmount: v.minAmount || String(policy.minAmount), maxAmount: v.maxAmount || String(Math.min(policy.maxAmount, 5000)) }));
     }
   }, [q.data, q.isSuccess, policy]);
   const save = useAction((body: object) => api.put<{ point: CashPoint }>('/cash/my-point', body), {

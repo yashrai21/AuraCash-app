@@ -52,6 +52,9 @@ test('cash point validation and publishing', async () => {
   assert.equal(neither.status, 400);
   const tooBig = await giver.put('/api/cash/my-point', { ...POINT, maxAmount: 50_000 });
   assert.equal(tooBig.status, 400);
+  const tooSmall = await giver.put('/api/cash/my-point', { ...POINT, minAmount: 499 });
+  assert.equal(tooSmall.status, 400);
+  assert.equal(tooSmall.body.error.message, 'The minimum is ₹500.');
   const ok = await giver.put('/api/cash/my-point', POINT);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.point.upiId, 'sharmastore@okaxis');
