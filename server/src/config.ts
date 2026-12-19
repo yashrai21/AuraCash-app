@@ -82,7 +82,7 @@ const schema = z.object({
     .transform((s) => s.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0)),
 
   // Cash exchange policy
-  CASH_MIN_INR: z.coerce.number().int().positive().default(500),
+  CASH_MIN_INR: z.coerce.number().int().positive().default(100),
   CASH_MAX_INR: z.coerce.number().int().positive().default(10000),
   CASH_MAX_FEE_PERCENT: z.coerce.number().min(0).max(20).default(3),
 

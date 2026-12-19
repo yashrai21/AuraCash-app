@@ -96,7 +96,7 @@ provider is configured; until then members recover access through support.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CASH_MIN_INR` | `500` | Smallest exchange a cash point may accept |
+| `CASH_MIN_INR` | `100` | Smallest exchange a cash point may accept |
 | `CASH_MAX_INR` | `10000` | Largest exchange a cash point may accept |
 | `CASH_MAX_FEE_PERCENT` | `3` | Highest fee a cash giver may charge |
 

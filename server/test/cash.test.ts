@@ -30,6 +30,10 @@ before(async () => {
 });
 after(async () => { await h.db.close(); });
 
+test('cash exchange minimum is ₹100', async () => {
+  assert.equal((await member.get('/api/config')).body.cashPolicy.minAmount, 100);
+});
+
 test('fee maths rounds to the nearest paisa', () => {
   assert.equal(feeFor(2000_00, 150), 30_00);
   assert.equal(feeFor(333_33, 125), 4_17);
@@ -52,9 +56,9 @@ test('cash point validation and publishing', async () => {
   assert.equal(neither.status, 400);
   const tooBig = await giver.put('/api/cash/my-point', { ...POINT, maxAmount: 50_000 });
   assert.equal(tooBig.status, 400);
-  const tooSmall = await giver.put('/api/cash/my-point', { ...POINT, minAmount: 499 });
+  const tooSmall = await giver.put('/api/cash/my-point', { ...POINT, minAmount: 99 });
   assert.equal(tooSmall.status, 400);
-  assert.equal(tooSmall.body.error.message, 'The minimum is ₹500.');
+  assert.equal(tooSmall.body.error.message, 'The minimum is ₹100.');
   const ok = await giver.put('/api/cash/my-point', POINT);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.point.upiId, 'sharmastore@okaxis');
