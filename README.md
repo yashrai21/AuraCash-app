@@ -45,5 +45,17 @@ docker run --env-file .env -p 8080:8080 auracash
 ```
 
 Run behind HTTPS with `NODE_ENV=production`, `APP_ORIGIN=https://auracash.in` and `TRUST_PROXY=true`.
+### Deploy on Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/yashrai21/AuraCash-app)
+
+`render.yaml` creates the web service and a PostgreSQL 16 database in Singapore.
+Render generates `OTP_SECRET` and `DATA_ENCRYPTION_KEY`; migrations run on start.
+Without `APP_ORIGIN` the site uses its `onrender.com` URL. After attaching a
+custom domain, set `APP_ORIGIN` to it (e.g. `https://auracash.in`) and update the
+Google/Apple redirect URIs. Both plans in the file are `free`: the free web
+service sleeps when idle and Render's free database expires after 30 days, so
+move both to paid plans before taking real users.
+
 See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every integration and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, workflows and security model.

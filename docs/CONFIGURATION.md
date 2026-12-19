@@ -15,7 +15,7 @@ page only shows configured methods. **Nothing is simulated:** a method without c
 | `DATABASE_URL` | PostgreSQL 14+. Needs `pgcrypto` and `citext` extensions (created by the first migration; the DB user needs permission, or create them beforehand). |
 | `OTP_SECRET` | `openssl rand -hex 32`. Keys the HMAC of one-time codes and signs OAuth state. Rotating it invalidates outstanding codes and in-flight OAuth logins only. |
 | `DATA_ENCRYPTION_KEY` | `openssl rand -base64 32`. AES-256-GCM key for PAN and bank account numbers. **Back it up.** Losing it makes those fields unrecoverable. |
-| `APP_ORIGIN` | Public origin, e.g. `https://auracash.in`. Used for CSRF origin checks and OAuth redirect URIs. Must be `https` in production. |
+| `APP_ORIGIN` | Public origin, e.g. `https://auracash.in`. Used for CSRF origin checks and OAuth redirect URIs. Must be `https` in production. On Render it defaults to the service's `RENDER_EXTERNAL_URL` when unset. |
 
 ## Phone OTP: SMS
 

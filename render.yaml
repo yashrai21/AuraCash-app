@@ -1,0 +1,85 @@
+# Render Blueprint: one web service (API + web app, built from the Dockerfile)
+# and one PostgreSQL database. Deploy with Render → New → Blueprint.
+# Sign-in providers (SMS, email, Google, Apple) are left blank on purpose:
+# fill them in on the service's Environment page. Unset providers stay disabled.
+
+services:
+  - type: web
+    name: auracash
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: auracash-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false" # internal Render network
+      # Generated once by Render and kept. Never change DATA_ENCRYPTION_KEY
+      # after launch: stored PAN and bank numbers would become unreadable.
+      - key: OTP_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      # Leave unset to use the service's onrender.com URL.
+      # Set to https://auracash.in once the custom domain is attached.
+      - key: APP_ORIGIN
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      # SMS: set SMS_PROVIDER to msg91 or twilio and fill that provider's keys.
+      - key: SMS_PROVIDER
+        sync: false
+      - key: MSG91_AUTH_KEY
+        sync: false
+      - key: MSG91_OTP_TEMPLATE_ID
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      # Email (any SMTP provider)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Google
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Apple
+      - key: APPLE_SERVICES_ID
+        sync: false
+      - key: APPLE_TEAM_ID
+        sync: false
+      - key: APPLE_KEY_ID
+        sync: false
+      - key: APPLE_PRIVATE_KEY
+        sync: false
+
+databases:
+  - name: auracash-db
+    databaseName: auracash
+    user: auracash
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from Render services

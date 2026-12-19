@@ -81,7 +81,9 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  // On Render, fall back to the service's own public URL when APP_ORIGIN is not set.
+  const origin = env.APP_ORIGIN?.trim() || env.RENDER_EXTERNAL_URL?.trim();
+  const parsed = schema.safeParse(origin ? { ...env, APP_ORIGIN: origin.replace(/\/+$/, '') } : env);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  • ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid configuration:\n${issues}`);
