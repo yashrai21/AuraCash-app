@@ -2,16 +2,18 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Logo } from '../ui/Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { buttonClass } from '../ui';
 import { useMe } from '../lib/queries';
 
 export function PublicHeader({ dark }: { dark?: boolean }) {
   const { data: me } = useMe();
   return (
-    <header className={clsx('relative z-20', dark ? 'text-white' : '')}>
+    <header data-theme={dark ? 'dark' : undefined} className={clsx('relative z-20', dark ? 'text-white' : '')}>
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <Logo tone={dark ? 'light' : 'dark'} />
         <nav className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           <a href="/#how-it-works" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-600 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>How it works</a>
           <Link to="/disclosures" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-600 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>Risk & disclosures</Link>
           {me ? (

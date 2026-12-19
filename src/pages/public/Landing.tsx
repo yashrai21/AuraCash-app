@@ -68,8 +68,8 @@ export function Landing() {
   return (
     <div className="min-h-dvh bg-surface">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-ink-950 text-white">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_0%,rgb(201_154_53/0.35),transparent_70%),radial-gradient(40%_40%_at_0%_100%,rgb(16_185_129/0.12),transparent_70%)]" aria-hidden />
+      <section data-theme="dark" className="relative overflow-hidden bg-ink-950 text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_0%,rgb(216_31_38/0.35),transparent_70%),radial-gradient(40%_40%_at_0%_100%,rgb(16_185_129/0.12),transparent_70%)]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgb(255_255_255)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" aria-hidden />
         <PublicHeader dark />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-32 lg:pt-16">
@@ -79,7 +79,7 @@ export function Landing() {
             </span>
             <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.025em] sm:text-[56px]">
               Personal credit,<br />
-              <span className="bg-gradient-to-r from-brand-800 via-brand-600 to-emerald-700 bg-clip-text text-transparent">priced by people.</span>
+              <span className="bg-gradient-to-r from-brand-900 via-brand-700 to-brand-500 bg-clip-text text-transparent">priced by people.</span>
             </h1>
             <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-600">
               AuraCash connects verified borrowers with verified lenders. Request what you need, compare real offers with the exact
@@ -183,8 +183,8 @@ export function Landing() {
 
       {/* CTA */}
       <section className="px-5 pb-24 sm:px-8">
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-ink-950 px-8 py-14 text-center text-white sm:px-14">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgb(201_154_53/0.35),transparent_70%)]" aria-hidden />
+        <div data-theme="dark" className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-ink-950 px-8 py-14 text-center text-white sm:px-14">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgb(216_31_38/0.35),transparent_70%)]" aria-hidden />
           <h2 className="relative text-3xl font-semibold sm:text-4xl">Open your AuraCash account</h2>
           <p className="relative mx-auto mt-4 max-w-xl text-ink-600">Sign in takes under a minute. Complete KYC once, then borrow, lend, or both.</p>
           <Link to="/login" className={buttonClass('secondary', 'lg', 'relative mt-8 px-6')}>Get started <ArrowRight className="size-4" /></Link>

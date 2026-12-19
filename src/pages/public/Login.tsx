@@ -8,6 +8,7 @@ import type { Me } from '../../lib/types';
 import { Alert, Button, Field, Input, Segmented, Skeleton } from '../../ui';
 import { OtpInput } from '../../ui/OtpInput';
 import { Logo } from '../../ui/Logo';
+import { ThemeToggle } from '../../ui/ThemeToggle';
 
 const clsxMt = (m: { google: boolean; apple: boolean }) => (m.google || m.apple ? '' : 'mt-8');
 
@@ -183,8 +184,8 @@ export function Login() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:flex lg:flex-col">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgb(201_154_53/0.4),transparent_70%)]" aria-hidden />
+      <aside data-theme="dark" className="relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:flex lg:flex-col">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgb(216_31_38/0.4),transparent_70%)]" aria-hidden />
         <Logo tone="light" className="relative" />
         <div className="relative mt-auto max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">Borrow with clarity.<br />Lend with confidence.</h2>
@@ -199,7 +200,7 @@ export function Login() {
       </aside>
 
       <main className="flex flex-col px-5 py-8 sm:px-10">
-        <div className="lg:hidden"><Logo /></div>
+        <div className="flex items-center justify-between"><div className="lg:hidden"><Logo /></div><ThemeToggle className="ml-auto" /></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           {challenge && view === 'reset' ? (
             <>

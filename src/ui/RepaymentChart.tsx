@@ -3,10 +3,10 @@ import { compactMoney, money } from '../lib/format';
 
 /**
  * Expected repayments per month, split into received vs still due.
- * Palette validated with the dataviz validator (dark surface #141417): #c4952e / #8a6610 — all checks pass.
+ * Received is the one coloured series (#f2545c, validated on dark surface #1f1f1f); still-due is neutral context grey.
  */
-const RECEIVED = '#c4952e';
-const DUE = '#8a6610';
+const RECEIVED = '#f2545c';
+const DUE = '#6b6b6b';
 
 export interface MonthPoint { month: string; expectedPaise: number; receivedPaise: number }
 
@@ -41,7 +41,7 @@ export function RepaymentChart({ data }: { data: MonthPoint[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Expected repayments by month, split into received and still due. Table follows.">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#2b2b32" strokeWidth={1} />
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--color-ink-200)" strokeWidth={1} />
               <text x={padL - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-ink-400 text-[11px] tnum">{compactMoney(t)}</text>
             </g>
           ))}
@@ -71,7 +71,7 @@ export function RepaymentChart({ data }: { data: MonthPoint[] }) {
               </g>
             );
           })}
-          <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="#3d3d46" strokeWidth={1} />
+          <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="var(--color-ink-300)" strokeWidth={1} />
         </svg>
         {hover !== null && (() => {
           const d = data[hover];

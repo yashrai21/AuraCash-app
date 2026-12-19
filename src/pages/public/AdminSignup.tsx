@@ -7,6 +7,7 @@ import { useConfig, useMe } from '../../lib/queries';
 import type { Me } from '../../lib/types';
 import { Alert, Button, Field, Input, Skeleton } from '../../ui';
 import { Logo } from '../../ui/Logo';
+import { ThemeToggle } from '../../ui/ThemeToggle';
 import { PasswordInput } from './Login';
 
 export default function AdminSignup() {
@@ -44,7 +45,7 @@ export default function AdminSignup() {
 
   return (
     <main className="flex min-h-dvh flex-col px-5 py-8 sm:px-10">
-      <Link to="/"><Logo /></Link>
+      <div className="flex items-center justify-between"><Link to="/"><Logo /></Link><ThemeToggle /></div>
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
         <span className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><ShieldCheck className="size-5" /></span>
         <h1 className="text-2xl font-semibold text-ink-900">Admin sign up</h1>

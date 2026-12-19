@@ -16,7 +16,7 @@ function ActivateCashGiver() {
   });
   return (
     <Card className="mx-auto max-w-2xl overflow-hidden">
-      <div className="bg-ink-950 px-7 py-8 text-white sm:px-9">
+      <div data-theme="dark" className="bg-ink-950 px-7 py-8 text-white sm:px-9">
         <div className="flex size-11 items-center justify-center rounded-xl bg-white/10"><Banknote className="size-5" /></div>
         <h1 className="mt-5 text-2xl font-semibold">Become a cash giver</h1>
         <p className="mt-2 max-w-md text-ink-600">Help verified members nearby swap cash and online money, and earn a small fee you set.</p>

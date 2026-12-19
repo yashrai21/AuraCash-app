@@ -13,7 +13,7 @@ type Size = 'sm' | 'md' | 'lg';
 const buttonBase =
   'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all duration-150 select-none whitespace-nowrap disabled:opacity-50 active:scale-[0.98] disabled:active:scale-100';
 const buttonVariant: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-on-brand shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(0_0_0/0.4)] hover:bg-brand-700',
+  primary: 'bg-brand-600 text-on-brand font-semibold shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(0_0_0/0.4)] hover:bg-brand-500',
   secondary: 'bg-surface text-ink-800 border border-ink-200 shadow-card hover:bg-ink-25 hover:border-ink-300',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
   danger: 'bg-surface text-red-700 border border-red-200 hover:bg-red-50',
@@ -258,13 +258,13 @@ export function PageHeader({ title, description, actions, eyebrow, back }: { tit
 
 export function Stat({ label, value, sub, icon, emphasis, className }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; emphasis?: boolean; className?: string }) {
   return (
-    <Card as="div" className={clsx('p-5', emphasis && 'bg-ink-950 border-ink-950 text-white', className)}>
+    <Card as="div" className={clsx('p-5', emphasis && 'border-brand-400 ring-1 ring-brand-400/40', className)}>
       <div className="flex items-center justify-between">
-        <p className={clsx('text-[13px] font-medium', emphasis ? 'text-ink-600' : 'text-ink-500')}>{label}</p>
-        {icon && <span className={clsx('[&>svg]:size-4', emphasis ? 'text-brand-300' : 'text-ink-400')}>{icon}</span>}
+        <p className={clsx('text-[13px] font-medium', emphasis ? 'text-ink-700' : 'text-ink-500')}>{label}</p>
+        {icon && <span className={clsx('[&>svg]:size-4', emphasis ? 'text-brand-600' : 'text-ink-400')}>{icon}</span>}
       </div>
-      <p className={clsx('mt-3 text-2xl font-semibold tnum tracking-tight font-display', emphasis ? 'text-white' : 'text-ink-900')}>{value}</p>
-      {sub && <p className={clsx('mt-1 text-xs', emphasis ? 'text-ink-400' : 'text-ink-500')}>{sub}</p>}
+      <p className={clsx('mt-3 text-2xl font-semibold tnum tracking-tight font-display', emphasis ? 'text-brand-600' : 'text-ink-900')}>{value}</p>
+      {sub && <p className={clsx('mt-1 text-xs', 'text-ink-500')}>{sub}</p>}
     </Card>
   );
 }

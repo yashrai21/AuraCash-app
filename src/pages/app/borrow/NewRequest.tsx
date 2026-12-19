@@ -164,7 +164,7 @@ export default function NewRequest() {
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Card className="overflow-hidden">
-            <div className="bg-ink-950 px-6 py-5 text-white">
+            <div data-theme="dark" className="bg-ink-950 px-6 py-5 text-white">
               <p className="text-xs text-ink-400">You’re requesting</p>
               <p className="mt-1 font-display text-3xl font-semibold tnum">{amt ? money(amt * 100) : '₹0'}</p>
               <p className="mt-1 text-sm text-ink-400">{tenure ? `over ${tenure} month${tenure > 1 ? 's' : ''}` : 'Choose a repayment period'}</p>

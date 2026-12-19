@@ -5,36 +5,36 @@
   --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Dark premium theme: near-black surfaces, white text, gold accents. */
-  --color-surface: #141417;   /* cards, inputs, panels */
-  --color-elevated: #222228;  /* toasts, tooltips, menus */
-  --color-on-brand: #1a1305;  /* text on gold */
+  /* Cinematic dark theme: true-black page, charcoal cards, bold red accents, bright text. */
+  --color-surface: #1f1f1f;   /* cards, inputs, panels */
+  --color-elevated: #2b2b2b;  /* toasts, tooltips, menus */
+  --color-on-brand: #ffffff;  /* text on red: 5:1 contrast */
 
-  /* Brand: gold. Low steps are dark gold tints, high steps light gold for text on dark. */
-  --color-brand-50: #1d1809;
-  --color-brand-100: #29210c;
-  --color-brand-200: #3d3113;
-  --color-brand-300: #6b5320;
-  --color-brand-400: #a8822f;
-  --color-brand-500: #c99a35;
-  --color-brand-600: #d8ab45;
-  --color-brand-700: #e6c164;
-  --color-brand-800: #f0d38c;
-  --color-brand-900: #f8e7b8;
+  /* Brand: red. Low steps are dark red tints, high steps light red for text on dark. */
+  --color-brand-50: #2a0c0e;
+  --color-brand-100: #3a1013;
+  --color-brand-200: #5c171c;
+  --color-brand-300: #8f1f26;
+  --color-brand-400: #c4252e;
+  --color-brand-500: #e2363f;
+  --color-brand-600: #d81f26;
+  --color-brand-700: #ff5c66;
+  --color-brand-800: #ff8a91;
+  --color-brand-900: #ffc4c7;
 
-  /* Ink: neutrals, reversed for dark — low steps are dark backgrounds, high steps light text. */
-  --color-ink-25: #19191d;
-  --color-ink-50: #0c0c0e;
-  --color-ink-100: #1e1e23;
-  --color-ink-200: #2b2b32;
-  --color-ink-300: #3d3d46;
-  --color-ink-400: #70707c;
-  --color-ink-500: #9d9daa;
-  --color-ink-600: #b7b7c2;
-  --color-ink-700: #cfcfd7;
-  --color-ink-800: #e3e3e9;
-  --color-ink-900: #f4f4f6;
-  --color-ink-950: #050506;
+  /* Ink: neutrals, reversed for dark and kept bright so text stays easy to read. */
+  --color-ink-25: #242424;
+  --color-ink-50: #141414;
+  --color-ink-100: #262626;
+  --color-ink-200: #343434;
+  --color-ink-300: #4a4a4a;
+  --color-ink-400: #8c8c8c;
+  --color-ink-500: #b3b3b3;
+  --color-ink-600: #cccccc;
+  --color-ink-700: #e0e0e0;
+  --color-ink-800: #efefef;
+  --color-ink-900: #ffffff;
+  --color-ink-950: #000000;
 
   /* Status colours, re-stepped for dark surfaces (tints dark, text light). */
   --color-emerald-50: #0c1f17;
@@ -76,7 +76,7 @@
   --color-sky-800: #bfe8fc;
   --color-sky-900: #e2f4fe;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
   --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 
   --animate-fade-in: fade-in 0.18s ease-out;
@@ -84,12 +84,147 @@
   --animate-shimmer: shimmer 1.4s linear infinite;
 }
 
+/* Light / dark modes. @theme holds the dark values (the default); these blocks let any element
+   switch its subtree with data-theme, so dark panels stay dark inside light mode. */
+@layer base {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-surface: #1f1f1f;
+    --color-elevated: #2b2b2b;
+    --color-on-brand: #ffffff;
+    --color-brand-50: #2a0c0e;
+    --color-brand-100: #3a1013;
+    --color-brand-200: #5c171c;
+    --color-brand-300: #8f1f26;
+    --color-brand-400: #c4252e;
+    --color-brand-500: #e2363f;
+    --color-brand-600: #d81f26;
+    --color-brand-700: #ff5c66;
+    --color-brand-800: #ff8a91;
+    --color-brand-900: #ffc4c7;
+    --color-ink-25: #242424;
+    --color-ink-50: #141414;
+    --color-ink-100: #262626;
+    --color-ink-200: #343434;
+    --color-ink-300: #4a4a4a;
+    --color-ink-400: #8c8c8c;
+    --color-ink-500: #b3b3b3;
+    --color-ink-600: #cccccc;
+    --color-ink-700: #e0e0e0;
+    --color-ink-800: #efefef;
+    --color-ink-900: #ffffff;
+    --color-ink-950: #000000;
+    --color-emerald-50: #0c1f17;
+    --color-emerald-100: #10291e;
+    --color-emerald-200: #1b4332;
+    --color-emerald-300: #2b6a4e;
+    --color-emerald-500: #34c38f;
+    --color-emerald-600: #1f9d6c;
+    --color-emerald-700: #6ee0b3;
+    --color-emerald-800: #a6efd0;
+    --color-emerald-900: #d3faea;
+    --color-red-50: #2a1214;
+    --color-red-100: #381619;
+    --color-red-200: #5a2228;
+    --color-red-300: #86323a;
+    --color-red-500: #f06a6a;
+    --color-red-600: #f27c7c;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fec4c4;
+    --color-red-900: #ffe0e0;
+    --color-amber-50: #251c0b;
+    --color-amber-100: #33270f;
+    --color-amber-200: #553f14;
+    --color-amber-300: #7d5d1b;
+    --color-amber-500: #f0a524;
+    --color-amber-600: #f6b93b;
+    --color-amber-700: #fbcf6a;
+    --color-amber-800: #fde29b;
+    --color-amber-900: #fff1cc;
+    --color-sky-50: #0c1d29;
+    --color-sky-100: #10283a;
+    --color-sky-200: #1b3e58;
+    --color-sky-500: #38b6f0;
+    --color-sky-600: #5cc5f5;
+    --color-sky-700: #8fd8fa;
+    --color-sky-800: #bfe8fc;
+    --color-sky-900: #e2f4fe;
+    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 2px 6px rgb(0 0 0 / 0.5);
+    --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --color-surface: #ffffff;
+    --color-elevated: #ffffff;
+    --color-on-brand: #ffffff;
+    --color-brand-50: #fff1f2;
+    --color-brand-100: #ffe1e3;
+    --color-brand-200: #ffc7cb;
+    --color-brand-300: #fe9ba1;
+    --color-brand-400: #f5606a;
+    --color-brand-500: #e8262f;
+    --color-brand-600: #d81f26;
+    --color-brand-700: #b0141b;
+    --color-brand-800: #8c1016;
+    --color-brand-900: #5f0b0f;
+    --color-ink-25: #fafafa;
+    --color-ink-50: #f4f4f5;
+    --color-ink-100: #ebebed;
+    --color-ink-200: #dedee2;
+    --color-ink-300: #c4c4ca;
+    --color-ink-400: #8e8e97;
+    --color-ink-500: #5f5f69;
+    --color-ink-600: #45454e;
+    --color-ink-700: #33333a;
+    --color-ink-800: #222227;
+    --color-ink-900: #121214;
+    --color-ink-950: #000000;
+    --color-emerald-50: #ecfdf5;
+    --color-emerald-100: #d1fae5;
+    --color-emerald-200: #a7f3d0;
+    --color-emerald-300: #6ee7b7;
+    --color-emerald-500: #10b981;
+    --color-emerald-600: #059669;
+    --color-emerald-700: #047857;
+    --color-emerald-800: #065f46;
+    --color-emerald-900: #064e3b;
+    --color-red-50: #fef2f2;
+    --color-red-100: #fee2e2;
+    --color-red-200: #fecaca;
+    --color-red-300: #fca5a5;
+    --color-red-500: #ef4444;
+    --color-red-600: #dc2626;
+    --color-red-700: #b91c1c;
+    --color-red-800: #991b1b;
+    --color-red-900: #7f1d1d;
+    --color-amber-50: #fffbeb;
+    --color-amber-100: #fef3c7;
+    --color-amber-200: #fde68a;
+    --color-amber-300: #fcd34d;
+    --color-amber-500: #f59e0b;
+    --color-amber-600: #d97706;
+    --color-amber-700: #b45309;
+    --color-amber-800: #92400e;
+    --color-amber-900: #78350f;
+    --color-sky-50: #f0f9ff;
+    --color-sky-100: #e0f2fe;
+    --color-sky-200: #bae6fd;
+    --color-sky-500: #0ea5e9;
+    --color-sky-600: #0284c7;
+    --color-sky-700: #0369a1;
+    --color-sky-800: #075985;
+    --color-sky-900: #0c4a6e;
+    --shadow-card: 0 1px 2px rgb(16 20 40 / 0.05), 0 1px 1px rgb(16 20 40 / 0.03);
+    --shadow-pop: 0 12px 32px -8px rgb(16 20 40 / 0.18), 0 2px 6px rgb(16 20 40 / 0.06);
+  }
+}
+
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-ink-50 text-ink-900 font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';

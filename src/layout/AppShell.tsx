@@ -7,6 +7,7 @@ import {
   PlusCircle, Receipt, Shield, ShieldCheck, Store, User, Users, X, LifeBuoy,
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { Avatar, Badge } from '../ui';
 import { useMe, useNotifications } from '../lib/queries';
 import { api } from '../lib/api';
@@ -206,6 +207,7 @@ export function AppShell() {
           </div>
           <div className="flex-1" />
           <ModeSwitch mode={mode} onChange={switchMode} className="hidden w-56 sm:grid lg:hidden" />
+          <ThemeToggle />
           <Link to="/app/notifications" className="relative rounded-xl p-2.5 text-ink-500 hover:bg-ink-100 hover:text-ink-800" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
             <Bell className="size-[18px]" />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-on-brand ring-2 ring-ink-50">{unread > 9 ? '9+' : unread}</span>}
