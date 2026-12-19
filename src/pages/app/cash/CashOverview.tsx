@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, BellRing, CheckCircle2, Inbox, Search, Store, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, BellRing, CheckCircle2, Inbox, Search, Store, Wallet } from 'lucide-react';
 import { useCashDashboard, useConfig, useMe, useMyCashPoint } from '../../../lib/queries';
 import { money } from '../../../lib/format';
 import { Alert, ButtonLink, Card, ErrorState, PageHeader, PageSkeleton, Stat } from '../../../ui';
@@ -29,13 +29,17 @@ export default function CashOverview() {
 
       <div className="grid gap-4 md:grid-cols-2">
         {[
-          { icon: <ArrowDownToLine className="size-5" />, tone: 'bg-emerald-50 text-emerald-700', t: 'Get cash', b: 'Pay a cash giver online by UPI or bank transfer, and collect the cash in person.' },
-          { icon: <ArrowUpFromLine className="size-5" />, tone: 'bg-brand-50 text-brand-700', t: 'Deposit cash', b: 'Hand a cash giver your cash, and receive the money in your UPI account.' },
+          { to: '/app/cash/find?direction=cash_out', icon: <ArrowDownToLine className="size-5" />, tone: 'bg-emerald-50 text-emerald-700', t: 'Get cash', b: 'Pay a cash giver online by UPI or bank transfer, and collect the cash in person.' },
+          { to: '/app/cash/find?direction=cash_in', icon: <ArrowUpFromLine className="size-5" />, tone: 'bg-brand-50 text-brand-700', t: 'Deposit cash', b: 'Hand a cash giver your cash, and receive the money in your UPI account.' },
         ].map((x) => (
-          <Card key={x.t} className="flex gap-4 p-5">
-            <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${x.tone}`}>{x.icon}</span>
-            <div><p className="font-semibold text-ink-900">{x.t}</p><p className="mt-0.5 text-sm text-ink-500">{x.b}</p></div>
-          </Card>
+          <Link key={x.t} to={x.to} aria-label={`${x.t}: find a cash point`}
+            className="group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+            <Card as="div" className="flex h-full items-center gap-4 p-5 transition group-hover:border-brand-300 group-hover:shadow-md">
+              <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${x.tone}`}>{x.icon}</span>
+              <div className="min-w-0 flex-1"><p className="font-semibold text-ink-900">{x.t}</p><p className="mt-0.5 text-sm text-ink-500">{x.b}</p></div>
+              <ArrowRight className="size-5 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+            </Card>
+          </Link>
         ))}
       </div>
       {policy && <p className="mt-3 text-xs text-ink-500">Exchanges of {money(policy.minAmount * 100)} – {money(policy.maxAmount * 100)} · cash giver fees capped at {policy.maxFeePercent}% · up to {policy.maxOpenExchanges} open requests at a time.</p>}

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, Clock, MapPin, Search, Store } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
 import { useAction, useCashPoints, useConfig, useMe, useMyCashPoint } from '../../../lib/queries';
@@ -21,7 +21,8 @@ export default function FindCash() {
 }
 
 function FindBody() {
-  const [direction, setDirection] = useState<CashDirection>('cash_out');
+  const [params] = useSearchParams();
+  const [direction, setDirection] = useState<CashDirection>(params.get('direction') === 'cash_in' ? 'cash_in' : 'cash_out');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [amount, setAmount] = useState('');
