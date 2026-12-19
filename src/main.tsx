@@ -6,6 +6,12 @@ import './index.css';
 import { App } from './App';
 import { ToastProvider } from './ui/toast';
 import { ApiError } from './lib/api';
+import { reloadForNewVersion } from './lib/lazyPage';
+
+// A preloaded file from the previous version is gone: reload once to get the new version.
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadForNewVersion()) e.preventDefault();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {

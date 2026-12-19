@@ -90,6 +90,8 @@ export function createApp(ctx: AppContext) {
     app.use(express.static(webDist, { index: false, maxAge: '1y', immutable: true, setHeaders: (res, file) => {
       if (!file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'no-cache');
     } }));
+    // A file that isn't there (e.g. from the previous version) must be a real 404, never the HTML page.
+    app.use('/assets', (_req, res) => res.status(404).type('text/plain').send('Not found'));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(webDist, 'index.html'));

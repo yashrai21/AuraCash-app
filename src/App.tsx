@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from './lib/lazyPage';
+import { AppErrorBoundary } from './ui/AppErrorBoundary';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RedirectIfAuthed, RequireAdmin, RequireAuth } from './auth/guards';
 import { AppShell } from './layout/AppShell';
@@ -7,36 +9,36 @@ import { Landing } from './pages/public/Landing';
 import { Login } from './pages/public/Login';
 import { useLastMode } from './layout/mode';
 
-const Onboarding = lazy(() => import('./pages/public/Onboarding'));
-const Disclosures = lazy(() => import('./pages/public/Disclosures'));
-const Help = lazy(() => import('./pages/public/Help'));
-const NotFound = lazy(() => import('./pages/public/NotFound'));
-const BorrowOverview = lazy(() => import('./pages/app/borrow/BorrowOverview'));
-const RequestsList = lazy(() => import('./pages/app/borrow/RequestsList'));
-const NewRequest = lazy(() => import('./pages/app/borrow/NewRequest'));
-const RequestDetail = lazy(() => import('./pages/app/borrow/RequestDetail'));
-const LendOverview = lazy(() => import('./pages/app/lend/LendOverview'));
-const Marketplace = lazy(() => import('./pages/app/lend/Marketplace'));
-const ListingDetail = lazy(() => import('./pages/app/lend/ListingDetail'));
-const MyOffers = lazy(() => import('./pages/app/lend/MyOffers'));
-const AgreementsList = lazy(() => import('./pages/app/AgreementsList'));
-const AgreementDetail = lazy(() => import('./pages/app/AgreementDetail'));
-const Transactions = lazy(() => import('./pages/app/Transactions'));
-const Notifications = lazy(() => import('./pages/app/Notifications'));
-const Profile = lazy(() => import('./pages/app/Profile'));
-const Kyc = lazy(() => import('./pages/app/Kyc'));
-const Security = lazy(() => import('./pages/app/Security'));
-const AdminSignup = lazy(() => import('./pages/public/AdminSignup'));
-const AdminOverview = lazy(() => import('./pages/app/admin/AdminOverview'));
-const AdminKyc = lazy(() => import('./pages/app/admin/AdminKyc'));
-const AdminRequests = lazy(() => import('./pages/app/admin/AdminRequests'));
-const AdminUsers = lazy(() => import('./pages/app/admin/AdminUsers'));
-const AdminCash = lazy(() => import('./pages/app/admin/AdminCash'));
-const CashOverview = lazy(() => import('./pages/app/cash/CashOverview'));
-const FindCash = lazy(() => import('./pages/app/cash/FindCash'));
-const CashExchanges = lazy(() => import('./pages/app/cash/CashExchanges'));
-const CashExchangeDetail = lazy(() => import('./pages/app/cash/CashExchangeDetail'));
-const CashPointSettings = lazy(() => import('./pages/app/cash/CashPointSettings'));
+const Onboarding = lazyPage(() => import('./pages/public/Onboarding'));
+const Disclosures = lazyPage(() => import('./pages/public/Disclosures'));
+const Help = lazyPage(() => import('./pages/public/Help'));
+const NotFound = lazyPage(() => import('./pages/public/NotFound'));
+const BorrowOverview = lazyPage(() => import('./pages/app/borrow/BorrowOverview'));
+const RequestsList = lazyPage(() => import('./pages/app/borrow/RequestsList'));
+const NewRequest = lazyPage(() => import('./pages/app/borrow/NewRequest'));
+const RequestDetail = lazyPage(() => import('./pages/app/borrow/RequestDetail'));
+const LendOverview = lazyPage(() => import('./pages/app/lend/LendOverview'));
+const Marketplace = lazyPage(() => import('./pages/app/lend/Marketplace'));
+const ListingDetail = lazyPage(() => import('./pages/app/lend/ListingDetail'));
+const MyOffers = lazyPage(() => import('./pages/app/lend/MyOffers'));
+const AgreementsList = lazyPage(() => import('./pages/app/AgreementsList'));
+const AgreementDetail = lazyPage(() => import('./pages/app/AgreementDetail'));
+const Transactions = lazyPage(() => import('./pages/app/Transactions'));
+const Notifications = lazyPage(() => import('./pages/app/Notifications'));
+const Profile = lazyPage(() => import('./pages/app/Profile'));
+const Kyc = lazyPage(() => import('./pages/app/Kyc'));
+const Security = lazyPage(() => import('./pages/app/Security'));
+const AdminSignup = lazyPage(() => import('./pages/public/AdminSignup'));
+const AdminOverview = lazyPage(() => import('./pages/app/admin/AdminOverview'));
+const AdminKyc = lazyPage(() => import('./pages/app/admin/AdminKyc'));
+const AdminRequests = lazyPage(() => import('./pages/app/admin/AdminRequests'));
+const AdminUsers = lazyPage(() => import('./pages/app/admin/AdminUsers'));
+const AdminCash = lazyPage(() => import('./pages/app/admin/AdminCash'));
+const CashOverview = lazyPage(() => import('./pages/app/cash/CashOverview'));
+const FindCash = lazyPage(() => import('./pages/app/cash/FindCash'));
+const CashExchanges = lazyPage(() => import('./pages/app/cash/CashExchanges'));
+const CashExchangeDetail = lazyPage(() => import('./pages/app/cash/CashExchangeDetail'));
+const CashPointSettings = lazyPage(() => import('./pages/app/cash/CashPointSettings'));
 
 function AppHome() {
   const [mode] = useLastMode();
@@ -45,6 +47,7 @@ function AppHome() {
 
 export function App() {
   return (
+    <AppErrorBoundary>
     <Suspense fallback={<div className="mx-auto max-w-6xl p-8"><PageSkeleton /></div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -91,5 +94,6 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
+    </AppErrorBoundary>
   );
 }
