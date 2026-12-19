@@ -90,6 +90,8 @@ const schema = z.object({
 
   // Mobile numbers whose EXISTING accounts are made admins when the server starts (comma-separated).
   ADMIN_PHONES: optional,
+  // Secret key that unlocks the admin sign-up page (/admin/signup). Unset (or under 12 characters) = page off.
+  ADMIN_SIGNUP_KEY: optional,
 });
 
 export type Config = z.infer<typeof schema>;

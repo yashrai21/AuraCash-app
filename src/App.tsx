@@ -26,6 +26,7 @@ const Notifications = lazy(() => import('./pages/app/Notifications'));
 const Profile = lazy(() => import('./pages/app/Profile'));
 const Kyc = lazy(() => import('./pages/app/Kyc'));
 const Security = lazy(() => import('./pages/app/Security'));
+const AdminSignup = lazy(() => import('./pages/public/AdminSignup'));
 const AdminOverview = lazy(() => import('./pages/app/admin/AdminOverview'));
 const AdminKyc = lazy(() => import('./pages/app/admin/AdminKyc'));
 const AdminRequests = lazy(() => import('./pages/app/admin/AdminRequests'));
@@ -49,6 +50,7 @@ export function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/disclosures" element={<Disclosures />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/admin/signup" element={<AdminSignup />} />
         <Route element={<RedirectIfAuthed />}>
           <Route path="/login" element={<Login />} />
         </Route>

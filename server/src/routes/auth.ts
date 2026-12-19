@@ -32,9 +32,20 @@ export function authRoutes(ctx: AppContext) {
       res.status(429).json({ error: { code: 'rate_limited', message: 'Too many attempts. Please wait a few minutes.' } }),
   });
 
+  const adminSignupOn = () => (cfg.ADMIN_SIGNUP_KEY?.length ?? 0) >= 12;
+  // Few tries per IP: the admin key is the only thing standing between the internet and an admin account.
+  const adminLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: cfg.NODE_ENV === 'test' ? 1000 : 8,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (_req, res) =>
+      res.status(429).json({ error: { code: 'rate_limited', message: 'Too many attempts. Please wait 15 minutes.' } }),
+  });
+
   r.get('/methods', (_req, res) => {
     const s = integrationStatus(cfg);
-    res.json({ password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple });
+    res.json({ password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple, adminSignup: adminSignupOn() });
   });
 
   // ── OTP sign-in (creates the account on first verification) ──
@@ -129,6 +140,58 @@ export function authRoutes(ctx: AppContext) {
     await createSession(ctx, req, res, u.id);
     await audit(ctx, { actorId: u.id, action: 'auth.login', meta: { method: 'password' }, ip: req.ip });
     res.json({ user: await buildMe(ctx, u.id), isNewUser: false });
+  });
+
+  // ── Admin sign-up: needs the ADMIN_SIGNUP_KEY set on the server ──
+  // New number → creates an admin account. Existing number → its password must match; the account becomes admin.
+  r.post('/admin/signup', adminLimiter, async (req, res) => {
+    if (!adminSignupOn()) throw unavailable('Admin sign-up is turned off. Set ADMIN_SIGNUP_KEY on the server to turn it on.', 'admin_signup_disabled');
+    const body = parse(
+      z.object({
+        fullName: nameSchema,
+        phone: phoneField,
+        password: z.string().min(1, 'Enter a password.').max(128),
+        adminKey: z.string().min(1, 'Enter the admin key.').max(512),
+      }),
+      req.body,
+    );
+    const keyOk = safeEqual(hmac(body.adminKey.trim(), 'admin-key'), hmac(cfg.ADMIN_SIGNUP_KEY!, 'admin-key'));
+    if (!keyOk) {
+      await audit(ctx, { action: 'auth.admin_signup_rejected', ip: req.ip });
+      throw forbidden('That admin key is not correct.', 'bad_admin_key');
+    }
+    const phone = normalizePhone(body.phone);
+    const existing = await db.one(`SELECT id, status, password_hash, locked_until > now() AS locked FROM users WHERE phone = $1`, [phone]);
+    let userId: string;
+    let created = false;
+    if (existing) {
+      if (existing.locked) throw new HttpError(429, 'account_locked', 'Too many incorrect attempts on this account. Try again later.');
+      if (!existing.password_hash) {
+        throw conflict('This number has an account without a password. Sign in, set a password in Security, then try again.', 'no_password');
+      }
+      if (!(await verifyPassword(body.password, existing.password_hash))) {
+        throw badRequest('This number already has an account and the password doesn’t match it.', 'invalid_credentials');
+      }
+      if (existing.status !== 'active') throw forbidden('This account has been suspended.', 'account_suspended');
+      await db.query('UPDATE users SET is_admin = true, failed_logins = 0, locked_until = NULL, updated_at = now() WHERE id = $1', [existing.id]);
+      userId = existing.id;
+    } else {
+      parse(z.object({ password: newPasswordSchema }), { password: body.password });
+      if (body.password.replace(/\D/g, '').includes(phone.slice(-10))) {
+        throw badRequest('Don’t use your mobile number in your password.', 'weak_password');
+      }
+      const row = await db.one(
+        `INSERT INTO users (full_name, phone, password_hash, password_updated_at, is_admin) VALUES ($1, $2, $3, now(), true)
+         ON CONFLICT (phone) DO NOTHING RETURNING id`,
+        [body.fullName, phone, await hashPassword(body.password)],
+      );
+      if (!row) throw conflict('An account with this number was just created. Try again.', 'phone_taken');
+      userId = row.id;
+      created = true;
+    }
+    await createSession(ctx, req, res, userId);
+    await audit(ctx, { actorId: userId, action: 'admin.granted', entity: 'user', entityId: userId, meta: { via: 'admin_signup', created }, ip: req.ip });
+    res.status(created ? 201 : 200).json({ user: await buildMe(ctx, userId), isNewUser: created });
   });
 
   // Forgotten password: prove the number with an SMS code (needs an SMS provider).

@@ -15,7 +15,7 @@ export function miscRoutes(ctx: AppContext) {
     res.json({
       policy: lendingPolicy(cfg),
       cashPolicy: cashPolicy(cfg),
-      authMethods: { password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple },
+      authMethods: { password: cfg.PASSWORD_SIGNIN, phone: s.sms, email: s.email, google: s.google, apple: s.apple, adminSignup: (cfg.ADMIN_SIGNUP_KEY?.length ?? 0) >= 12 },
       supportEmail: cfg.SUPPORT_EMAIL ?? null,
     });
   });

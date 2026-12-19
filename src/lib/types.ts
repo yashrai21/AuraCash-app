@@ -45,7 +45,7 @@ export interface CashPolicy {
 export interface PublicConfig {
   policy: Policy;
   cashPolicy: CashPolicy;
-  authMethods: { password: boolean; phone: boolean; email: boolean; google: boolean; apple: boolean };
+  authMethods: { password: boolean; phone: boolean; email: boolean; google: boolean; apple: boolean; adminSignup: boolean };
   supportEmail: string | null;
 }
 

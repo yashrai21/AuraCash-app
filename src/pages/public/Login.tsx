@@ -41,7 +41,7 @@ function AppleIcon() {
   );
 }
 
-function PasswordInput({ id, value, onChange, autoComplete, invalid }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean }) {
+export function PasswordInput({ id, value, onChange, autoComplete, invalid }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <Input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={autoComplete === 'new-password' ? 8 : 1} maxLength={128}
@@ -359,6 +359,9 @@ export function Login() {
             </>
           )}
         </div>
+        <p className="text-center text-xs text-ink-400">
+          Admin? <Link to="/admin/signup" className="font-medium text-ink-500 underline hover:text-ink-700">Admin sign up</Link>
+        </p>
       </main>
     </div>
   );
