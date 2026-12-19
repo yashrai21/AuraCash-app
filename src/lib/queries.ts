@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import type {
-  AgreementSummary, BorrowerOffer, CashExchange, CashPoint, CashRequest, Installment, LenderOffer, Listing, Me, Notification, Agreement, PublicConfig, Transaction,
+  AgreementSummary, BorrowerOffer, CashExchange, CashPoint, CashRequest, OpenCashRequest, Installment, LenderOffer, Listing, Me, Notification, Agreement, PublicConfig, Transaction,
 } from './types';
 import { useToast } from '../ui/toast';
 
@@ -50,6 +50,14 @@ export const useCashPoints = (params: Record<string, string>, enabled = true) =>
     enabled,
   });
 };
+
+export const useOpenCashRequests = (enabled = true) =>
+  useQuery({
+    queryKey: ['cash', 'open-requests'],
+    queryFn: () => api.get<{ requests: OpenCashRequest[]; reason: 'not_giver' | 'no_point' | 'paused' | null }>('/cash/open-requests'),
+    enabled,
+    refetchInterval: 30_000,
+  });
 
 export const useCashExchanges = (role: 'customer' | 'giver') =>
   useQuery({

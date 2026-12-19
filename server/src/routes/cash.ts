@@ -77,8 +77,8 @@ const EXCHANGE_SELECT = `
   SELECT x.*, p.display_name, p.city, p.area, p.pincode, p.hours, p.meeting_point, p.upi_id AS giver_upi_id,
          g.full_name AS giver_name, g.phone AS giver_phone, c.full_name AS customer_name, c.phone AS customer_phone
     FROM cash_exchanges x
-    JOIN cash_points p ON p.id = x.point_id
-    JOIN users g ON g.id = x.giver_id
+    LEFT JOIN cash_points p ON p.id = x.point_id
+    LEFT JOIN users g ON g.id = x.giver_id
     JOIN users c ON c.id = x.customer_id`;
 
 const onlinePayerOf = (x: any) => (x.direction === 'cash_out' ? x.customer_id : x.giver_id);
@@ -92,9 +92,13 @@ export function exchangeDTO(x: any, viewerId: string, isAdmin = false) {
   const iPayOnline = payer === viewerId;
   const iReceiveOnline = payee === viewerId;
   const live = x.status === 'accepted';
+  // An open request has no cash giver yet: anyone nearby may accept it.
+  const isOpen = !x.giver_id;
   const other = role === 'giver'
     ? { name: displayName(x.customer_name), phone: revealed ? x.customer_phone : null }
-    : { name: displayName(x.giver_name), phone: revealed ? x.giver_phone : null };
+    : isOpen
+      ? { name: 'Any nearby cash giver', phone: null }
+      : { name: displayName(x.giver_name), phone: revealed ? x.giver_phone : null };
   return {
     id: x.id,
     reference: x.reference,
@@ -107,10 +111,13 @@ export function exchangeDTO(x: any, viewerId: string, isAdmin = false) {
     onlinePaise: x.online_paise,
     note: x.note,
     preferredTime: x.preferred_time,
-    point: { id: x.point_id, displayName: x.display_name, city: x.city, area: x.area, pincode: x.pincode, hours: x.hours },
+    isOpenRequest: isOpen,
+    point: isOpen
+      ? { id: null, displayName: 'Open request', city: x.req_city ?? '', area: x.req_area ?? '', pincode: x.req_pincode ?? '', hours: '' }
+      : { id: x.point_id, displayName: x.display_name, city: x.city, area: x.area, pincode: x.pincode, hours: x.hours },
     counterparty: other,
     ...(isAdmin && role === 'admin'
-      ? { parties: { giver: { name: x.giver_name, phone: x.giver_phone }, customer: { name: x.customer_name, phone: x.customer_phone } } }
+      ? { parties: { giver: { name: x.giver_name ?? '—', phone: x.giver_phone ?? '' }, customer: { name: x.customer_name, phone: x.customer_phone } } }
       : {}),
     meetingPoint: revealed ? x.meeting_point : null,
     // Where the online payer sends the money.
@@ -263,7 +270,11 @@ export function cashRoutes(ctx: AppContext) {
   r.post('/exchanges', requireVerifiedKyc, async (req, res) => {
     const body = parse(
       z.object({
-        pointId: z.string().refine(isUuid, 'Choose a cash point.'),
+        // Leave out pointId to post an open request that any nearby cash giver can accept.
+        pointId: z.string().refine(isUuid, 'Choose a cash point.').optional(),
+        city: z.string().trim().min(2, 'Enter your city.').max(60).optional(),
+        area: text(80).optional(),
+        pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode.').optional(),
         direction: z.enum(['cash_out', 'cash_in']),
         amount: z.number().int('Enter a whole rupee amount.').positive('Enter an amount.'),
         customerUpiId: upiSchema.optional(),
@@ -275,6 +286,64 @@ export function cashRoutes(ctx: AppContext) {
     if (body.direction === 'cash_in' && !body.customerUpiId) {
       throw badRequest('Enter the UPI ID where you want to receive the money.', 'validation_failed', { fields: { customerUpiId: 'Enter your UPI ID.' } });
     }
+    if (body.amount < cfg.CASH_MIN_INR || body.amount > cfg.CASH_MAX_INR) {
+      throw badRequest(`Cash exchanges range from ${inr(cfg.CASH_MIN_INR * 100)} to ${inr(cfg.CASH_MAX_INR * 100)}.`, 'amount_out_of_range', {
+        fields: { amount: `Enter between ₹${cfg.CASH_MIN_INR} and ₹${cfg.CASH_MAX_INR.toLocaleString('en-IN')}.` },
+      });
+    }
+    const checkOpenLimit = async (c: Queryable) => {
+      // Serialise per customer so the open-exchange limit can't be raced.
+      await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [req.user!.id], c);
+      const open = await db.one<{ n: number }>(
+        `SELECT count(*)::int AS n FROM cash_exchanges WHERE customer_id = $1 AND status = ANY($2)`, [req.user!.id, OPEN], c,
+      );
+      if (open!.n >= MAX_OPEN_EXCHANGES) {
+        throw conflict(`You can have at most ${MAX_OPEN_EXCHANGES} open cash exchanges. Finish or cancel one first.`, 'too_many_open');
+      }
+    };
+
+    if (!body.pointId) {
+      const missing: Record<string, string> = {};
+      if (!body.pincode) missing.pincode = 'Enter your pincode.';
+      if (!body.city) missing.city = 'Enter your city.';
+      if (Object.keys(missing).length) throw badRequest('Tell cash givers where you are.', 'validation_failed', { fields: missing });
+      const cash = body.amount * 100;
+      const x = await db.tx(async (c) => {
+        await checkOpenLimit(c);
+        // The fee is set by whichever cash giver accepts (at most CASH_MAX_FEE_PERCENT); until then it is 0.
+        const row = await db.one(
+          `INSERT INTO cash_exchanges (reference, customer_id, direction, cash_paise, fee_bps, fee_paise, online_paise,
+                                       customer_upi_id, note, preferred_time, status, req_city, req_area, req_pincode)
+           VALUES ($1,$2,$3,$4,0,0,$4,$5,$6,$7,'requested',$8,$9,$10) RETURNING *`,
+          [
+            await nextReference(ctx, 'CX', c), req.user!.id, body.direction, cash,
+            body.direction === 'cash_in' ? body.customerUpiId : null, body.note, body.preferredTime,
+            body.city, body.area ?? '', body.pincode,
+          ], c,
+        );
+        const givers = await db.query(
+          `SELECT p.giver_id FROM cash_points p JOIN users u ON u.id = p.giver_id JOIN kyc_profiles k ON k.user_id = p.giver_id
+            WHERE p.is_active AND u.cash_giver_enabled AND u.status = 'active' AND k.status = 'verified' AND p.giver_id <> $1
+              AND left(p.pincode, 3) = left($2, 3) AND p.min_paise <= $3 AND p.max_paise >= $3
+              AND ${body.direction === 'cash_out' ? 'p.offers_cash_out' : 'p.offers_cash_in'}
+            LIMIT 50`,
+          [req.user!.id, body.pincode, cash], c,
+        );
+        for (const g of givers) {
+          await notify(ctx, g.giver_id, {
+            kind: 'cash_open_request',
+            title: body.direction === 'cash_out' ? 'Someone nearby needs cash' : 'Someone nearby wants to deposit cash',
+            body: `${row!.reference}: ${inr(cash)} near ${body.area ? `${body.area}, ` : ''}${body.city} ${body.pincode}. First cash giver to accept gets it.`,
+            link: '/app/cash/exchanges?as=giver',
+          }, c);
+        }
+        return row!;
+      });
+      await audit(ctx, { actorId: req.user!.id, action: 'cash_exchange.open_requested', entity: 'cash_exchange', entityId: x.id, meta: { direction: x.direction, cash: x.cash_paise }, ip: req.ip });
+      res.status(201).json({ exchange: await fresh(x.id, req) });
+      return;
+    }
+
     const x = await db.tx(async (c) => {
       const p = await db.one(
         `SELECT p.*, u.cash_giver_enabled, u.status AS giver_status, k.status AS giver_kyc
@@ -289,20 +358,10 @@ export function cashRoutes(ctx: AppContext) {
       if (body.direction === 'cash_out' && !p.offers_cash_out) throw badRequest('This cash point doesn’t hand out cash.', 'service_unavailable');
       if (body.direction === 'cash_in' && !p.offers_cash_in) throw badRequest('This cash point doesn’t accept cash deposits.', 'service_unavailable');
       const cash = body.amount * 100;
-      if (body.amount < cfg.CASH_MIN_INR || body.amount > cfg.CASH_MAX_INR) {
-        throw badRequest(`Cash exchanges range from ${inr(cfg.CASH_MIN_INR * 100)} to ${inr(cfg.CASH_MAX_INR * 100)}.`, 'amount_out_of_range');
-      }
       if (cash < p.min_paise || cash > p.max_paise) {
         throw badRequest(`This cash point handles ${inr(p.min_paise)} to ${inr(p.max_paise)}.`, 'amount_out_of_range');
       }
-      // Serialise per customer so the open-exchange limit can't be raced.
-      await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [req.user!.id], c);
-      const open = await db.one<{ n: number }>(
-        `SELECT count(*)::int AS n FROM cash_exchanges WHERE customer_id = $1 AND status = ANY($2)`, [req.user!.id, OPEN], c,
-      );
-      if (open!.n >= MAX_OPEN_EXCHANGES) {
-        throw conflict(`You can have at most ${MAX_OPEN_EXCHANGES} open cash exchanges. Finish or cancel one first.`, 'too_many_open');
-      }
+      await checkOpenLimit(c);
       const fee = feeFor(cash, p.fee_bps);
       const online = body.direction === 'cash_out' ? cash + fee : cash - fee;
       if (online <= 0) throw badRequest('That amount is too small after the fee.', 'amount_out_of_range');
@@ -336,6 +395,85 @@ export function cashRoutes(ctx: AppContext) {
     res.json({ exchanges: rows.map((x) => exchangeDTO(x, req.user!.id)) });
   });
 
+  // ── Open requests near a cash giver ──
+  const myActivePoint = async (req: Request, c?: Queryable) => {
+    requireGiver(req);
+    const p = await db.one('SELECT * FROM cash_points WHERE giver_id = $1', [req.user!.id], c);
+    if (!p) throw badRequest('Set up your cash point first.', 'no_cash_point');
+    if (!p.is_active) throw badRequest('Your cash point is paused. Resume it to accept requests.', 'cash_point_paused');
+    return p;
+  };
+  const openRequestDTO = (x: any, p: any) => {
+    const fee = feeFor(Number(x.cash_paise), p.fee_bps);
+    const online = x.direction === 'cash_out' ? Number(x.cash_paise) + fee : Number(x.cash_paise) - fee;
+    return {
+      id: x.id,
+      reference: x.reference,
+      direction: x.direction,
+      cashPaise: Number(x.cash_paise),
+      feePaise: fee,
+      feeRate: p.fee_bps / 100,
+      onlinePaise: online,
+      location: { city: x.req_city, area: x.req_area, pincode: x.req_pincode },
+      samePincode: x.req_pincode === p.pincode,
+      preferredTime: x.preferred_time,
+      note: x.note,
+      member: displayName(x.customer_name),
+      createdAt: x.created_at,
+      expiresAt: new Date(new Date(x.created_at).getTime() + REQUEST_TTL_HOURS * 3_600_000).toISOString(),
+    };
+  };
+
+  r.get('/open-requests', async (req, res) => {
+    if (!req.user!.cash_giver_enabled || req.user!.kyc_status !== 'verified') return void res.json({ requests: [], reason: 'not_giver' });
+    const p = await db.one('SELECT * FROM cash_points WHERE giver_id = $1', [req.user!.id]);
+    if (!p) return void res.json({ requests: [], reason: 'no_point' });
+    if (!p.is_active) return void res.json({ requests: [], reason: 'paused' });
+    const rows = await db.query(
+      `SELECT x.*, c.full_name AS customer_name FROM cash_exchanges x JOIN users c ON c.id = x.customer_id
+        WHERE x.giver_id IS NULL AND x.status = 'requested' AND x.customer_id <> $1
+          AND x.created_at > now() - make_interval(hours => $2)
+          AND left(x.req_pincode, 3) = left($3, 3)
+          AND x.cash_paise BETWEEN $4 AND $5
+          AND ((x.direction = 'cash_out' AND $6::boolean) OR (x.direction = 'cash_in' AND $7::boolean))
+        ORDER BY (x.req_pincode = $3) DESC, x.created_at DESC LIMIT 50`,
+      [req.user!.id, REQUEST_TTL_HOURS, p.pincode, p.min_paise, p.max_paise, p.offers_cash_out, p.offers_cash_in],
+    );
+    res.json({ requests: rows.map((x) => openRequestDTO(x, p)), reason: null });
+  });
+
+  r.post('/open-requests/:id/accept', async (req, res) => {
+    if (!isUuid(String(req.params.id))) throw notFound('Request not found.');
+    const me = req.user!.id;
+    const x = await db.tx(async (c) => {
+      const p = await myActivePoint(req, c);
+      const x = await db.one('SELECT * FROM cash_exchanges WHERE id = $1 FOR UPDATE', [req.params.id], c);
+      if (!x || x.giver_id || x.status !== 'requested') throw conflict('Another cash giver already took this request, or it was cancelled.', 'already_taken');
+      if (x.customer_id === me) throw badRequest('You can’t accept your own request.', 'self_exchange');
+      if (new Date(x.created_at).getTime() < Date.now() - REQUEST_TTL_HOURS * 3_600_000) throw conflict('This request has expired.', 'expired');
+      if (x.direction === 'cash_out' && !p.offers_cash_out) throw badRequest('Your cash point doesn’t hand out cash. Turn on “Give cash” first.', 'service_unavailable');
+      if (x.direction === 'cash_in' && !p.offers_cash_in) throw badRequest('Your cash point doesn’t take deposits. Turn on “Take cash deposits” first.', 'service_unavailable');
+      const cash = Number(x.cash_paise);
+      if (cash < Number(p.min_paise) || cash > Number(p.max_paise)) throw badRequest(`This amount is outside your limits (${inr(p.min_paise)} – ${inr(p.max_paise)}).`, 'amount_out_of_range');
+      const fee = feeFor(cash, p.fee_bps);
+      const online = x.direction === 'cash_out' ? cash + fee : cash - fee;
+      if (online <= 0) throw badRequest('That amount is too small after your fee.', 'amount_out_of_range');
+      await db.query(
+        `UPDATE cash_exchanges SET giver_id = $2, point_id = $3, fee_bps = $4, fee_paise = $5, online_paise = $6,
+                status = 'accepted', accepted_at = now(), updated_at = now() WHERE id = $1`,
+        [x.id, me, p.id, p.fee_bps, fee, online], c,
+      );
+      await notify(ctx, x.customer_id, {
+        kind: 'cash_accepted', title: 'A cash giver accepted your request',
+        body: `${x.reference}: ${p.display_name} will ${x.direction === 'cash_out' ? `give you ${inr(cash)} in cash` : `take your ${inr(cash)} cash deposit`}. Open it to see the meeting point and amounts.`,
+        link: `/app/cash/exchanges/${x.id}`,
+      }, c);
+      return x;
+    });
+    await audit(ctx, { actorId: me, action: 'cash_exchange.accepted', entity: 'cash_exchange', entityId: x.id, meta: { open: true }, ip: req.ip });
+    res.json({ exchange: await fresh(x.id, req) });
+  });
+
   r.get('/exchanges/:id', async (req, res) => {
     res.json({ exchange: await fresh(String(req.params.id), req) });
   });
@@ -352,8 +490,8 @@ export function cashRoutes(ctx: AppContext) {
       const out = await db.tx(async (c) => {
         const x = await loadExchange(String(req.params.id), me, c, true);
         const msg = await step(x, me, body, c);
-        if (msg) {
-          const to = otherParty(x, me);
+        const to = otherParty(x, me);
+        if (msg && to) {
           await notify(ctx, to, { kind: `cash_${path.replace(/-/g, '_')}`, title: msg.title, body: `${x.reference}: ${msg.body}`, link: link(x, to) }, c);
         }
         return { x, msg };

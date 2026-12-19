@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowDownToLine, ArrowUpFromLine, Check, Clock } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronRight, Clock } from 'lucide-react';
+import { money, relative } from '../../../lib/format';
 import { Badge } from '../../../ui';
-import { cashStatus } from '../../../lib/labels';
+import { cashDirection, cashStatus } from '../../../lib/labels';
 import type { CashDirection, CashExchange, CashExchangeStatus } from '../../../lib/types';
 
 export const CashBadge = ({ status }: { status: CashExchangeStatus }) => <Badge tone={cashStatus[status].tone}>{cashStatus[status].label}</Badge>;
@@ -67,5 +69,23 @@ export function Money({ kind, children }: { kind: 'cash' | 'online'; children: R
       <span className={clsx('rounded-md px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide',
         kind === 'cash' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700')}>{kind === 'cash' ? 'Cash' : 'Online'}</span>
     </span>
+  );
+}
+
+/** One exchange in a list: amount, type, status and where. */
+export function ExchangeRow({ x, asGiver = false }: { x: CashExchange; asGiver?: boolean }) {
+  const where = [x.point.area, x.point.city].filter(Boolean).join(', ');
+  const who = asGiver ? x.counterparty.name : x.isOpenRequest ? 'Waiting for a nearby cash giver' : x.point.displayName;
+  return (
+    <Link to={`/app/cash/exchanges/${x.id}${asGiver ? '?as=giver' : ''}`} className="flex items-center gap-4 px-5 py-4 hover:bg-ink-25 sm:px-6">
+      <DirectionIcon direction={x.direction} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-900">
+          <span className="tnum">{money(x.cashPaise)}</span> · {cashDirection[x.direction].label} <CashBadge status={x.status} />
+        </p>
+        <p className="truncate text-xs text-ink-500">{x.reference} · {who}{where ? ` · ${where}` : ''} · {relative(x.createdAt)}</p>
+      </div>
+      <ChevronRight className="size-4 text-ink-300" />
+    </Link>
   );
 }

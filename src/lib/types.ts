@@ -193,7 +193,9 @@ export interface CashExchange {
   onlinePaise: number;
   note: string;
   preferredTime: string;
-  point: { id: string; displayName: string; city: string; area: string; pincode: string; hours: string };
+  /** Posted to everyone nearby; no cash giver has accepted yet. `point` then holds the member's own area. */
+  isOpenRequest: boolean;
+  point: { id: string | null; displayName: string; city: string; area: string; pincode: string; hours: string };
   counterparty: { name: string; phone: string | null };
   parties?: { giver: { name: string; phone: string }; customer: { name: string; phone: string } };
   meetingPoint: string | null;
@@ -210,4 +212,21 @@ export interface CashExchange {
   can: {
     accept: boolean; decline: boolean; cancel: boolean; reportOnline: boolean; confirmOnline: boolean; rejectOnline: boolean; confirmCash: boolean; dispute: boolean;
   };
+}
+
+export interface OpenCashRequest {
+  id: string;
+  reference: string;
+  direction: CashDirection;
+  cashPaise: number;
+  feePaise: number;
+  feeRate: number;
+  onlinePaise: number;
+  location: { city: string; area: string; pincode: string };
+  samePincode: boolean;
+  preferredTime: string;
+  note: string;
+  member: string;
+  createdAt: string;
+  expiresAt: string;
 }

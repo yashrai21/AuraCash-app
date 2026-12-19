@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, MapPin, Phone, X } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { useAction, useCashExchange } from '../../../lib/queries';
+import { useAction, useCashExchange, useConfig } from '../../../lib/queries';
 import { dateTime, money, percent } from '../../../lib/format';
 import { cashDirection } from '../../../lib/labels';
 import type { CashExchange } from '../../../lib/types';
@@ -18,6 +18,7 @@ export default function CashExchangeDetail() {
   const [params] = useSearchParams();
   const q = useCashExchange(id);
   const toast = useToast();
+  const policy = useConfig().data?.cashPolicy;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [reason, setReason] = useState('');
   const [method, setMethod] = useState<'upi' | 'imps' | 'neft'>('upi');
@@ -45,6 +46,10 @@ export default function CashExchangeDetail() {
     if (c.reportOnline) return { title: `Send ${money(x.onlinePaise)} online`, body: x.direction === 'cash_out' ? 'Pay only when you are with the cash giver at the meeting point, then record the UTR.' : 'Pay the member’s UPI ID once you have counted their cash, then record the UTR.' };
     if (c.confirmOnline) return { title: 'Check your bank or UPI app', body: `Confirm only once ${money(x.onlinePaise)} with ref ${x.online.ref} shows in your own account.${giverView ? ' Then hand over the cash.' : ''}` };
     if (c.confirmCash) return { title: 'Confirm the cash', body: `Count the cash and confirm once you have ${money(x.cashPaise)} in hand.` };
+    if (x.status === 'requested' && x.isOpenRequest) return {
+      title: 'Pending: waiting for a cash giver',
+      body: `Your request is posted. Verified cash givers near ${x.point.pincode} have been notified, and you’ll get a notification as soon as one accepts. Nothing is paid until then. Requests close after ${policy?.requestTtlHours ?? 24} hours.`,
+    };
     if (x.status === 'requested') return { title: 'Waiting for the cash giver', body: 'You’ll be notified when they accept. Requests expire after 24 hours.' };
     if (x.status === 'accepted') return { title: 'Waiting for the other member', body: 'They’ll confirm their side. This page refreshes automatically.' };
     return null;
@@ -54,12 +59,14 @@ export default function CashExchangeDetail() {
     <>
       <PageHeader back={<BackLink to={backTo}>Cash exchanges</BackLink>} eyebrow={x.reference}
         title={<span className="flex flex-wrap items-center gap-3">{money(x.cashPaise)} · {cashDirection[x.direction].label} <CashBadge status={x.status} /></span>}
-        description={`${x.point.displayName} · ${x.point.area}, ${x.point.city} ${x.point.pincode} · requested ${dateTime(x.createdAt)}`} />
+        description={x.isOpenRequest
+          ? `Open request near ${[x.point.area, x.point.city].filter(Boolean).join(', ')} ${x.point.pincode} · requested ${dateTime(x.createdAt)}`
+          : `${x.point.displayName} · ${x.point.area}, ${x.point.city} ${x.point.pincode} · requested ${dateTime(x.createdAt)}`} />
 
       {x.status === 'disputed' && <Alert tone="danger" title="Disputed" className="mb-5">“{x.closeReason}” — AuraCash support is reviewing this exchange and will contact both of you.</Alert>}
       {x.resolutionNote && <Alert tone="info" title="Resolved by AuraCash support" className="mb-5">{x.resolutionNote}</Alert>}
       {['declined', 'cancelled'].includes(x.status) && x.closeReason && <Alert tone="info" className="mb-5">Reason: {x.closeReason}</Alert>}
-      {x.status === 'expired' && <Alert tone="info" className="mb-5">The cash giver didn’t respond in time. Try another cash point.</Alert>}
+      {x.status === 'expired' && <Alert tone="info" className="mb-5">{x.isOpenRequest ? 'No cash giver accepted in time. You can post the request again.' : 'The cash giver didn’t respond in time. Try another cash point.'}</Alert>}
 
       {next && (
         <Card className="mb-5 border-brand-200 bg-brand-50/50 p-5">
@@ -84,9 +91,14 @@ export default function CashExchangeDetail() {
           <CardHeader title="Amounts" />
           <div className="border-t border-ink-100 px-5 sm:px-6">
             <DescriptionList items={[
-              { label: 'You give', value: <Money kind={sum.give.kind}>{money(sum.give.paise)}</Money> },
-              { label: 'You get', value: <Money kind={sum.get.kind}>{money(sum.get.paise)}</Money> },
-              { label: `Cash giver fee (${percent(x.feeRate)})`, value: money(x.feePaise) },
+              ...(x.isOpenRequest ? [
+                { label: x.direction === 'cash_out' ? 'You get in cash' : 'You hand over in cash', value: <Money kind="cash">{money(x.cashPaise)}</Money> },
+                { label: 'Cash giver fee', value: `Set by the giver who accepts, at most ${policy?.maxFeePercent ?? 3}%` },
+              ] : [
+                { label: 'You give', value: <Money kind={sum.give.kind}>{money(sum.give.paise)}</Money> },
+                { label: 'You get', value: <Money kind={sum.get.kind}>{money(sum.get.paise)}</Money> },
+                { label: `Cash giver fee (${percent(x.feeRate)})`, value: money(x.feePaise) },
+              ]),
               ...(x.online.ref ? [{ label: 'Online payment', value: `${x.online.method?.toUpperCase()} · ${x.online.ref}` }] : []),
               ...(x.preferredTime ? [{ label: 'Preferred time', value: x.preferredTime }] : []),
               ...(x.completedAt ? [{ label: 'Completed', value: dateTime(x.completedAt) }] : []),
@@ -95,7 +107,7 @@ export default function CashExchangeDetail() {
           </div>
         </Card>
         <Card>
-          <CardHeader title={giverView ? 'Member' : 'Cash giver'} description={x.meetingPoint ? 'Shared because the request is accepted.' : 'Contact details are shared once the cash giver accepts.'} />
+          <CardHeader title={giverView ? 'Member' : 'Cash giver'} description={x.meetingPoint ? 'Shared because the request is accepted.' : x.isOpenRequest ? 'Not matched yet. You’ll see who accepted, their phone and meeting point here.' : 'Contact details are shared once the cash giver accepts.'} />
           <div className="space-y-3 border-t border-ink-100 px-5 py-4 text-sm sm:px-6">
             <p className="font-medium text-ink-900">{x.counterparty.name}</p>
             {x.counterparty.phone && <a href={`tel:${x.counterparty.phone}`} className="flex items-center gap-2 text-brand-700 hover:underline"><Phone className="size-4" />{x.counterparty.phone}</a>}

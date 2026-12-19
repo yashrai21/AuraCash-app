@@ -28,6 +28,7 @@ const Notifications = lazyPage(() => import('./pages/app/Notifications'));
 const Profile = lazyPage(() => import('./pages/app/Profile'));
 const Kyc = lazyPage(() => import('./pages/app/Kyc'));
 const Security = lazyPage(() => import('./pages/app/Security'));
+const RequestCash = lazyPage(() => import('./pages/app/cash/RequestCash'));
 const AdminSignup = lazyPage(() => import('./pages/public/AdminSignup'));
 const AdminOverview = lazyPage(() => import('./pages/app/admin/AdminOverview'));
 const AdminKyc = lazyPage(() => import('./pages/app/admin/AdminKyc'));
@@ -72,6 +73,7 @@ export function App() {
             <Route path="lend/offers" element={<MyOffers />} />
             <Route path="lend/agreements" element={<AgreementsList role="lender" />} />
             <Route path="cash" element={<CashOverview />} />
+            <Route path="cash/request" element={<RequestCash />} />
             <Route path="cash/find" element={<FindCash />} />
             <Route path="cash/exchanges" element={<CashExchanges />} />
             <Route path="cash/exchanges/:id" element={<CashExchangeDetail />} />

@@ -3,7 +3,7 @@ import type { AppContext } from '../context.js';
 import { isUuid } from '../lib/validate.js';
 import { requireAuth } from '../middleware/session.js';
 import { lendingPolicy } from '../services/lending.js';
-import { cashPolicy } from './cash.js';
+import { cashPolicy, REQUEST_TTL_HOURS } from './cash.js';
 import { integrationStatus } from '../config.js';
 
 export function miscRoutes(ctx: AppContext) {
@@ -123,8 +123,14 @@ export function miscRoutes(ctx: AppContext) {
         (SELECT count(*)::int FROM cash_exchanges x WHERE x.status = 'accepted' AND (
            (x.online_reported_at IS NOT NULL AND x.online_confirmed_at IS NULL
               AND (CASE WHEN x.direction = 'cash_out' THEN x.giver_id ELSE x.customer_id END) = $1)
-           OR (x.cash_confirmed_at IS NULL AND (CASE WHEN x.direction = 'cash_out' THEN x.customer_id ELSE x.giver_id END) = $1))) AS needs_me`,
-      [id],
+           OR (x.cash_confirmed_at IS NULL AND (CASE WHEN x.direction = 'cash_out' THEN x.customer_id ELSE x.giver_id END) = $1))) AS needs_me,
+        (SELECT count(*)::int FROM cash_exchanges x JOIN cash_points p ON p.giver_id = $1 AND p.is_active
+          JOIN users u ON u.id = $1 AND u.cash_giver_enabled
+          WHERE x.giver_id IS NULL AND x.status = 'requested' AND x.customer_id <> $1
+            AND x.created_at > now() - make_interval(hours => $2) AND left(x.req_pincode, 3) = left(p.pincode, 3)
+            AND x.cash_paise BETWEEN p.min_paise AND p.max_paise
+            AND ((x.direction = 'cash_out' AND p.offers_cash_out) OR (x.direction = 'cash_in' AND p.offers_cash_in))) AS open_nearby`,
+      [id, REQUEST_TTL_HOURS],
     );
     res.json({
       myOpenExchanges: row!.my_open,
@@ -136,6 +142,7 @@ export function miscRoutes(ctx: AppContext) {
       cashTakenInPaise: row!.cash_taken,
       feesEarnedPaise: row!.fees_earned,
       needsMyAction: row!.needs_me,
+      openRequestsNearby: row!.open_nearby,
     });
   });
 

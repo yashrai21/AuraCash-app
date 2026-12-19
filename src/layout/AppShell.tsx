@@ -143,6 +143,12 @@ export function AppShell() {
               <PlusCircle /> New cash request
             </Link>
           )}
+          {mode === 'cash' && (
+            <Link to="/app/cash/request" onClick={onNav}
+              className="mt-2 flex items-center gap-3 rounded-lg border border-dashed border-ink-300 px-3 py-2 text-[13.5px] font-medium text-brand-700 hover:border-brand-300 hover:bg-brand-50 [&>svg]:size-[17px]">
+              <PlusCircle /> Request cash
+            </Link>
+          )}
         </NavSection>
         <NavSection title="Activity">
           {sharedNav.map((i) => <SideLink key={i.to} item={i} onClick={onNav} badge={i.to === '/app/notifications' ? unread : undefined} />)}
@@ -168,7 +174,7 @@ export function AppShell() {
   const mobileTabs: NavItem[] = mode === 'lend'
     ? [lendNav[0], lendNav[1], lendNav[2], { to: '/app/transactions', label: 'Activity', icon: <ArrowLeftRight /> }]
     : mode === 'cash'
-      ? [cashNav[0], cashNav[1], { ...cashNav[2], label: 'Exchanges' }, { ...cashNav[3], label: 'Cash point' }]
+      ? [cashNav[0], { to: '/app/cash/request', label: 'Request', icon: <PlusCircle /> }, { ...cashNav[2], label: 'Exchanges' }, cashNav[1]]
       : [borrowNav[0], borrowNav[1], { to: '/app/borrow/requests/new', label: 'Request', icon: <PlusCircle /> }, borrowNav[2]];
 
   return (

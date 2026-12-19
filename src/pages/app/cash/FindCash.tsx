@@ -6,7 +6,7 @@ import { useAction, useCashPoints, useConfig, useMe, useMyCashPoint } from '../.
 import { money, percent } from '../../../lib/format';
 import { cashDirection } from '../../../lib/labels';
 import type { CashDirection, CashExchange, CashPoint } from '../../../lib/types';
-import { Alert, Button, Card, DescriptionList, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Segmented, Skeleton, Textarea } from '../../../ui';
+import { Alert, Button, ButtonLink, Card, DescriptionList, EmptyState, ErrorState, Field, Input, Modal, PageHeader, Segmented, Skeleton, Textarea } from '../../../ui';
 import { KycGate } from './CashGiverGate';
 import { DirectionIcon, feeFor, Money } from './shared';
 
@@ -75,9 +75,14 @@ function FindBody() {
         <Card>
           <EmptyState icon={<Store />} title="No cash points found"
             description={query || amount ? 'Try a nearby pincode, a wider area, or a different amount.' : (ownPointHidden ? 'No other cash givers have opened a cash point yet.' : 'No verified cash givers have opened a cash point yet. Check back soon — or become one yourself.')}
-            action={<Button size="sm" variant="secondary" onClick={() => setDirection(otherDirection)}>
-              Look for {otherDirection === 'cash_out' ? 'getting cash' : 'depositing cash'} instead
-            </Button>} />
+            action={<div className="flex flex-wrap justify-center gap-2">
+              <ButtonLink size="sm" to={`/app/cash/request?direction=${direction}${amount ? `&amount=${amount}` : ''}`}>
+                Post a request{amount ? ` for ₹${Number(amount).toLocaleString('en-IN')}` : ''} instead
+              </ButtonLink>
+              <Button size="sm" variant="secondary" onClick={() => setDirection(otherDirection)}>
+                Look for {otherDirection === 'cash_out' ? 'getting cash' : 'depositing cash'}
+              </Button>
+            </div>} />
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

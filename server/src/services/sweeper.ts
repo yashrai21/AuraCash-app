@@ -31,13 +31,15 @@ export async function sweepExpired(ctx: AppContext) {
   const stale = await ctx.db.tx(async (c) => {
     const rows = await ctx.db.query(
       `UPDATE cash_exchanges SET status = 'expired', updated_at = now()
-        WHERE status = 'requested' AND created_at < now() - make_interval(hours => $1) RETURNING id, reference, customer_id`,
+        WHERE status = 'requested' AND created_at < now() - make_interval(hours => $1) RETURNING id, reference, customer_id, giver_id`,
       [REQUEST_TTL_HOURS], c,
     );
     for (const x of rows) {
       await notify(ctx, x.customer_id, {
         kind: 'cash_expired', title: 'Cash request expired',
-        body: `${x.reference} wasn't answered within ${REQUEST_TTL_HOURS} hours. Try another cash point.`, link: `/app/cash/exchanges/${x.id}`,
+        body: x.giver_id
+          ? `${x.reference} wasn't answered within ${REQUEST_TTL_HOURS} hours. Try another cash point.`
+          : `${x.reference}: no cash giver accepted within ${REQUEST_TTL_HOURS} hours. You can post it again or pick a cash point.`, link: `/app/cash/exchanges/${x.id}`,
       }, c);
     }
     return rows.length;

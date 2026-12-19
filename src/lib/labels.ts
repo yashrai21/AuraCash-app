@@ -60,7 +60,7 @@ export const occupationLabel: Record<string, string> = {
 };
 
 export const cashStatus: Record<CashExchangeStatus, { label: string; tone: Tone }> = {
-  requested: { label: 'Waiting for giver', tone: 'info' },
+  requested: { label: 'Pending', tone: 'warning' },
   accepted: { label: 'In progress', tone: 'brand' },
   declined: { label: 'Declined', tone: 'neutral' },
   cancelled: { label: 'Cancelled', tone: 'neutral' },
