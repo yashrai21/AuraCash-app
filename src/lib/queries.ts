@@ -25,6 +25,9 @@ export const useMe = () =>
       }
     },
     staleTime: 30_000,
+    // Pick up admin decisions (KYC verified, admin granted) without a manual reload.
+    refetchOnWindowFocus: true,
+    refetchInterval: (q) => (q.state.data?.kycStatus === 'pending' ? 20_000 : false),
   });
 
 export const useBorrowerDashboard = () =>

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BadgeCheck, Clock, MapPin, Search, Store } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { useAction, useCashPoints, useConfig } from '../../../lib/queries';
+import { useAction, useCashPoints, useConfig, useMe, useMyCashPoint } from '../../../lib/queries';
 import { money, percent } from '../../../lib/format';
 import { cashDirection } from '../../../lib/labels';
 import type { CashDirection, CashExchange, CashPoint } from '../../../lib/types';
@@ -27,6 +27,10 @@ function FindBody() {
   const [amount, setAmount] = useState('');
   const [picked, setPicked] = useState<CashPoint | null>(null);
   const { data, isLoading, isFetching, error, refetch } = useCashPoints({ q: query, direction, amount });
+  const { data: me } = useMe();
+  const { data: myPoint } = useMyCashPoint();
+  const ownPointHidden = !!me?.cashGiverEnabled && !!myPoint?.isActive;
+  const otherDirection = direction === 'cash_out' ? 'cash_in' : 'cash_out';
 
   const search = (e: FormEvent) => { e.preventDefault(); setQuery(q.trim()); };
 
@@ -56,6 +60,12 @@ function FindBody() {
         </p>
       </Card>
 
+      {ownPointHidden && (
+        <Alert tone="info" className="mb-5">
+          Your own cash point ({myPoint!.displayName}) is not listed here: you can’t exchange with yourself. To test a request, sign in on another device or browser with a different, KYC-verified account.
+        </Alert>
+      )}
+
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44" />)}</div>
       ) : error ? (
@@ -63,7 +73,10 @@ function FindBody() {
       ) : data!.length === 0 ? (
         <Card>
           <EmptyState icon={<Store />} title="No cash points found"
-            description={query || amount ? 'Try a nearby pincode, a wider area, or a different amount.' : 'No verified cash givers have opened a cash point yet. Check back soon — or become one yourself.'} />
+            description={query || amount ? 'Try a nearby pincode, a wider area, or a different amount.' : (ownPointHidden ? 'No other cash givers have opened a cash point yet.' : 'No verified cash givers have opened a cash point yet. Check back soon — or become one yourself.')}
+            action={<Button size="sm" variant="secondary" onClick={() => setDirection(otherDirection)}>
+              Look for {otherDirection === 'cash_out' ? 'getting cash' : 'depositing cash'} instead
+            </Button>} />
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
