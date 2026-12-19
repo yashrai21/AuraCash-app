@@ -43,7 +43,7 @@ export default function CashOverview() {
             <Card as="div" className="flex h-full items-center gap-4 p-5 transition group-hover:border-brand-300 group-hover:shadow-md">
               <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${x.tone}`}>{x.icon}</span>
               <div className="min-w-0 flex-1"><p className="font-semibold text-ink-900">{x.t}</p><p className="mt-0.5 text-sm text-ink-500">{x.b}</p></div>
-              <ArrowRight className="size-5 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+              <ArrowRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
             </Card>
           </Link>
         ))}

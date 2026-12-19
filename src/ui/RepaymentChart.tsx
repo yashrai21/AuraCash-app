@@ -3,10 +3,10 @@ import { compactMoney, money } from '../lib/format';
 
 /**
  * Expected repayments per month, split into received vs still due.
- * Palette validated with the dataviz validator (light surface): #4338ca / #7c83f2 — all checks pass.
+ * Palette validated with the dataviz validator (dark surface #141417): #c4952e / #8a6610 — all checks pass.
  */
-const RECEIVED = '#4338ca';
-const DUE = '#7c83f2';
+const RECEIVED = '#c4952e';
+const DUE = '#8a6610';
 
 export interface MonthPoint { month: string; expectedPaise: number; receivedPaise: number }
 
@@ -41,7 +41,7 @@ export function RepaymentChart({ data }: { data: MonthPoint[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Expected repayments by month, split into received and still due. Table follows.">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#eceef4" strokeWidth={1} />
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#2b2b32" strokeWidth={1} />
               <text x={padL - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-ink-400 text-[11px] tnum">{compactMoney(t)}</text>
             </g>
           ))}
@@ -71,16 +71,16 @@ export function RepaymentChart({ data }: { data: MonthPoint[] }) {
               </g>
             );
           })}
-          <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="#c6cad6" strokeWidth={1} />
+          <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="#3d3d46" strokeWidth={1} />
         </svg>
         {hover !== null && (() => {
           const d = data[hover];
           const left = ((padL + slot * hover + slot / 2) / W) * 100;
           return (
-            <div className="pointer-events-none absolute top-0 z-10 w-44 -translate-x-1/2 rounded-lg bg-ink-900 px-3 py-2.5 text-xs text-white shadow-pop" style={{ left: `${Math.min(85, Math.max(15, left))}%` }}>
+            <div className="pointer-events-none absolute top-0 z-10 w-44 -translate-x-1/2 rounded-lg border border-ink-300 bg-elevated px-3 py-2.5 text-xs text-ink-900 shadow-pop" style={{ left: `${Math.min(85, Math.max(15, left))}%` }}>
               <p className="font-medium">{monthLong(d.month)}</p>
-              <p className="mt-1.5 flex justify-between gap-3"><span className="flex items-center gap-1.5 text-ink-300"><span className="size-2 rounded-sm" style={{ background: RECEIVED }} />Received</span><span className="tnum">{money(d.receivedPaise)}</span></p>
-              <p className="mt-1 flex justify-between gap-3"><span className="flex items-center gap-1.5 text-ink-300"><span className="size-2 rounded-sm" style={{ background: DUE }} />Still due</span><span className="tnum">{money(Math.max(0, d.expectedPaise - d.receivedPaise))}</span></p>
+              <p className="mt-1.5 flex justify-between gap-3"><span className="flex items-center gap-1.5 text-ink-600"><span className="size-2 rounded-sm" style={{ background: RECEIVED }} />Received</span><span className="tnum">{money(d.receivedPaise)}</span></p>
+              <p className="mt-1 flex justify-between gap-3"><span className="flex items-center gap-1.5 text-ink-600"><span className="size-2 rounded-sm" style={{ background: DUE }} />Still due</span><span className="tnum">{money(Math.max(0, d.expectedPaise - d.receivedPaise))}</span></p>
             </div>
           );
         })()}

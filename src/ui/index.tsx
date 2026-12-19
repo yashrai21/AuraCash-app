@@ -13,11 +13,11 @@ type Size = 'sm' | 'md' | 'lg';
 const buttonBase =
   'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all duration-150 select-none whitespace-nowrap disabled:opacity-50 active:scale-[0.98] disabled:active:scale-100';
 const buttonVariant: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(40_36_117/0.3)] hover:bg-brand-700',
-  secondary: 'bg-white text-ink-800 border border-ink-200 shadow-card hover:bg-ink-25 hover:border-ink-300',
+  primary: 'bg-brand-600 text-on-brand shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(0_0_0/0.4)] hover:bg-brand-700',
+  secondary: 'bg-surface text-ink-800 border border-ink-200 shadow-card hover:bg-ink-25 hover:border-ink-300',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
-  danger: 'bg-white text-red-700 border border-red-200 hover:bg-red-50',
-  dark: 'bg-ink-900 text-white hover:bg-ink-800',
+  danger: 'bg-surface text-red-700 border border-red-200 hover:bg-red-50',
+  dark: 'bg-elevated text-ink-900 border border-ink-300 hover:bg-ink-300',
 };
 const buttonSize: Record<Size, string> = {
   sm: 'h-8 px-3 text-[13px]',
@@ -58,7 +58,7 @@ export function ButtonLink({ to, variant = 'primary', size = 'md', className, ch
 export function Card({ className, children, as: As = 'section' }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' }) {
   // Callers may override the surface colour; only apply the default when none is given.
   const customBg = /(^|\s)bg-/.test(className ?? '');
-  return <As className={clsx(!customBg && 'bg-white', 'rounded-2xl border border-ink-200/80 shadow-card', className)}>{children}</As>;
+  return <As className={clsx(!customBg && 'bg-surface', 'rounded-2xl border border-ink-200/80 shadow-card', className)}>{children}</As>;
 }
 
 export function CardHeader({ title, description, action, className }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
@@ -115,7 +115,7 @@ export function Field({ label, hint, error, children, htmlFor, optional, classNa
 }
 
 const inputBase =
-  'w-full rounded-xl border bg-white text-sm text-ink-900 placeholder:text-ink-400 transition-colors focus:outline-none focus:ring-4 disabled:bg-ink-50 disabled:text-ink-500';
+  'w-full rounded-xl border bg-surface text-sm text-ink-900 placeholder:text-ink-400 transition-colors focus:outline-none focus:ring-4 disabled:bg-ink-50 disabled:text-ink-500';
 const inputState = (invalid?: boolean) =>
   invalid ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-ink-200 hover:border-ink-300 focus:border-brand-400 focus:ring-brand-100';
 
@@ -166,7 +166,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           className={clsx(
             'flex-1 rounded-lg font-medium transition-all inline-flex items-center justify-center gap-1.5',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-[13px]',
-            value === o.value ? 'bg-white text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800',
+            value === o.value ? 'bg-surface text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800',
           )}
         >
           {o.label}
@@ -260,7 +260,7 @@ export function Stat({ label, value, sub, icon, emphasis, className }: { label: 
   return (
     <Card as="div" className={clsx('p-5', emphasis && 'bg-ink-950 border-ink-950 text-white', className)}>
       <div className="flex items-center justify-between">
-        <p className={clsx('text-[13px] font-medium', emphasis ? 'text-ink-300' : 'text-ink-500')}>{label}</p>
+        <p className={clsx('text-[13px] font-medium', emphasis ? 'text-ink-600' : 'text-ink-500')}>{label}</p>
         {icon && <span className={clsx('[&>svg]:size-4', emphasis ? 'text-brand-300' : 'text-ink-400')}>{icon}</span>}
       </div>
       <p className={clsx('mt-3 text-2xl font-semibold tnum tracking-tight font-display', emphasis ? 'text-white' : 'text-ink-900')}>{value}</p>
@@ -339,7 +339,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} aria-hidden />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="modal-title"
-        className={clsx('relative w-full max-h-[92vh] overflow-y-auto rounded-t-3xl bg-white shadow-pop animate-slide-up sm:rounded-2xl',
+        className={clsx('relative w-full max-h-[92vh] overflow-y-auto rounded-t-3xl bg-surface shadow-pop animate-slide-up sm:rounded-2xl',
           size === 'sm' ? 'sm:max-w-md' : size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg')}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div>

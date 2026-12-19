@@ -80,7 +80,7 @@ export default function RequestDetail() {
                         <div className="flex items-center gap-2">
                           <p className="font-semibold text-ink-900">{o.lender.name}</p>
                           <span className="inline-flex items-center gap-1 text-xs text-emerald-700"><BadgeCheck className="size-3.5" />Verified</span>
-                          {o.status === 'pending' && o.interestRate === best && pending.length > 1 && <span className="rounded-full bg-brand-600 px-2 py-px text-[10px] font-semibold uppercase tracking-wide text-white">Lowest rate</span>}
+                          {o.status === 'pending' && o.interestRate === best && pending.length > 1 && <span className="rounded-full bg-brand-600 px-2 py-px text-[10px] font-semibold uppercase tracking-wide text-on-brand">Lowest rate</span>}
                         </div>
                         <p className="mt-0.5 text-xs text-ink-500">{o.lender.completedDeals} funded loan{o.lender.completedDeals === 1 ? '' : 's'} · member since {date(o.lender.memberSince, { month: 'short', year: 'numeric' })}</p>
                       </div>

@@ -19,7 +19,7 @@ export function ActivateLending() {
       <div className="bg-ink-950 px-7 py-8 text-white sm:px-9">
         <div className="flex size-11 items-center justify-center rounded-xl bg-white/10"><Landmark className="size-5" /></div>
         <h1 className="mt-5 text-2xl font-semibold">Activate lending</h1>
-        <p className="mt-2 max-w-md text-ink-300">Use the same AuraCash account to fund verified borrowers at a rate you choose.</p>
+        <p className="mt-2 max-w-md text-ink-600">Use the same AuraCash account to fund verified borrowers at a rate you choose.</p>
       </div>
       <div className="space-y-5 px-7 py-7 sm:px-9">
         {[

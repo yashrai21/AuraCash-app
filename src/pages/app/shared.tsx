@@ -49,8 +49,8 @@ export function RequestTimeline({ status }: { status: RequestStatus }) {
           <li key={s} className="flex min-w-[88px] flex-1 flex-col items-center text-center">
             <div className="flex w-full items-center">
               <span className={clsx('h-0.5 flex-1', i === 0 ? 'opacity-0' : done || current ? 'bg-brand-500' : 'bg-ink-200')} />
-              <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-4 ring-white',
-                done ? 'bg-brand-600 text-white' : current ? 'bg-white text-brand-700 ring-brand-100 border-2 border-brand-500' : 'bg-ink-100 text-ink-400')}>
+              <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-4 ring-surface',
+                done ? 'bg-brand-600 text-on-brand' : current ? 'bg-surface text-brand-700 ring-brand-100 border-2 border-brand-500' : 'bg-ink-100 text-ink-400')}>
                 {done ? <Check className="size-3.5" /> : current ? <Clock className="size-3" /> : i + 1}
               </span>
               <span className={clsx('h-0.5 flex-1', i === flow.length - 1 ? 'opacity-0' : done ? 'bg-brand-500' : 'bg-ink-200')} />

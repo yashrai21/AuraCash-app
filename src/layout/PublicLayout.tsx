@@ -12,13 +12,13 @@ export function PublicHeader({ dark }: { dark?: boolean }) {
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <Logo tone={dark ? 'light' : 'dark'} />
         <nav className="flex items-center gap-1 sm:gap-2">
-          <a href="/#how-it-works" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-300 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>How it works</a>
-          <Link to="/disclosures" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-300 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>Risk & disclosures</Link>
+          <a href="/#how-it-works" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-600 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>How it works</a>
+          <Link to="/disclosures" className={clsx('hidden rounded-lg px-3 py-2 text-sm font-medium sm:block', dark ? 'text-ink-600 hover:text-white' : 'text-ink-600 hover:text-ink-900')}>Risk & disclosures</Link>
           {me ? (
             <Link to="/app" className={buttonClass(dark ? 'secondary' : 'primary', 'sm', 'ml-2')}>Open dashboard</Link>
           ) : (
             <>
-              <Link to="/login" className={clsx('rounded-lg px-3 py-2 text-sm font-medium', dark ? 'text-ink-200 hover:text-white' : 'text-ink-700 hover:text-ink-900')}>Sign in</Link>
+              <Link to="/login" className={clsx('rounded-lg px-3 py-2 text-sm font-medium', dark ? 'text-ink-700 hover:text-white' : 'text-ink-700 hover:text-ink-900')}>Sign in</Link>
               <Link to="/login" className={buttonClass(dark ? 'secondary' : 'primary', 'sm', 'ml-1')}>Get started</Link>
             </>
           )}
@@ -30,7 +30,7 @@ export function PublicHeader({ dark }: { dark?: boolean }) {
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-ink-200 bg-white">
+    <footer className="border-t border-ink-200 bg-surface">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-8">
         <div>
           <Logo />

@@ -184,12 +184,12 @@ export function Login() {
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
       {/* Brand panel */}
       <aside className="relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:flex lg:flex-col">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgb(91_95_232/0.4),transparent_70%)]" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgb(201_154_53/0.4),transparent_70%)]" aria-hidden />
         <Logo tone="light" className="relative" />
         <div className="relative mt-auto max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">Borrow with clarity.<br />Lend with confidence.</h2>
-          <p className="mt-4 text-ink-300">One verified account to borrow, lend and exchange cash. Switch any time.</p>
-          <ul className="mt-8 space-y-3 text-sm text-ink-300">
+          <p className="mt-4 text-ink-600">One verified account to borrow, lend and exchange cash. Switch any time.</p>
+          <ul className="mt-8 space-y-3 text-sm text-ink-600">
             <li>• Every member is KYC-verified before transacting</li>
             <li>• Swap cash and UPI with verified cash givers nearby</li>
             <li>• Exact monthly instalment shown before you accept</li>
@@ -258,12 +258,12 @@ export function Login() {
                   {(methods?.google || methods?.apple) && (
                     <div className="mt-8 grid gap-2.5">
                       {methods.google && (
-                        <a href="/api/auth/oauth/google/start" className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-ink-200 bg-white text-sm font-medium text-ink-800 shadow-card hover:bg-ink-25">
+                        <a href="/api/auth/oauth/google/start" className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-ink-200 bg-surface text-sm font-medium text-ink-800 shadow-card hover:bg-ink-25">
                           <GoogleIcon /> Continue with Google
                         </a>
                       )}
                       {methods.apple && (
-                        <a href="/api/auth/oauth/apple/start" className="flex h-11 items-center justify-center gap-2.5 rounded-xl bg-black text-sm font-medium text-white hover:bg-ink-900">
+                        <a href="/api/auth/oauth/apple/start" className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-ink-300 bg-black text-sm font-medium text-white hover:bg-elevated">
                           <AppleIcon /> Continue with Apple
                         </a>
                       )}

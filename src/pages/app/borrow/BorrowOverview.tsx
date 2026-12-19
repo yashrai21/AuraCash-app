@@ -96,7 +96,7 @@ export default function BorrowOverview() {
               <ul className="space-y-2 px-5 pb-5 sm:px-6">
                 {withOffers.map((r) => (
                   <li key={r.id}>
-                    <Link to={`/app/borrow/requests/${r.id}`} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-brand-100 hover:ring-brand-300">
+                    <Link to={`/app/borrow/requests/${r.id}`} className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-sm ring-1 ring-brand-100 hover:ring-brand-300">
                       <span className="font-medium text-ink-900 tnum">{money(r.amountPaise)}</span>
                       <span className="text-brand-700">{r.offerCount} offer{r.offerCount! > 1 ? 's' : ''} →</span>
                     </Link>

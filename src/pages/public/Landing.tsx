@@ -13,7 +13,7 @@ function ProductPreview() {
     <div className="relative mx-auto w-full max-w-md">
       <div className="absolute -inset-8 rounded-[40px] bg-brand-500/20 blur-3xl" aria-hidden />
       <div className="relative rounded-3xl border border-white/10 bg-white/[0.04] p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur">
-        <div className="rounded-[20px] bg-white p-5 text-ink-900">
+        <div className="rounded-[20px] bg-surface p-5 text-ink-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-ink-500">Cash request</span>
             <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-500">Example</span>
@@ -37,7 +37,7 @@ function ProductPreview() {
               </div>
             ))}
           </div>
-          <div className="mt-5 flex h-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-medium text-white">Review & accept offer</div>
+          <div className="mt-5 flex h-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-medium text-on-brand">Review & accept offer</div>
         </div>
       </div>
     </div>
@@ -66,22 +66,22 @@ export function Landing() {
   const { data: cfg } = useConfig();
   const p = cfg?.policy;
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-surface">
       {/* Hero */}
       <section className="relative overflow-hidden bg-ink-950 text-white">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_0%,rgb(91_95_232/0.35),transparent_70%),radial-gradient(40%_40%_at_0%_100%,rgb(16_185_129/0.12),transparent_70%)]" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_0%,rgb(201_154_53/0.35),transparent_70%),radial-gradient(40%_40%_at_0%_100%,rgb(16_185_129/0.12),transparent_70%)]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgb(255_255_255)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" aria-hidden />
         <PublicHeader dark />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-32 lg:pt-16">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-ink-200">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-ink-700">
               <Sparkles className="size-3.5 text-brand-300" /> One account. Borrow and lend.
             </span>
             <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.025em] sm:text-[56px]">
               Personal credit,<br />
-              <span className="bg-gradient-to-r from-brand-200 via-brand-300 to-emerald-200 bg-clip-text text-transparent">priced by people.</span>
+              <span className="bg-gradient-to-r from-brand-800 via-brand-600 to-emerald-700 bg-clip-text text-transparent">priced by people.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-300">
+            <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-600">
               AuraCash connects verified borrowers with verified lenders. Request what you need, compare real offers with the exact
               monthly instalment, and track every repayment — or put your savings to work as a lender.
             </p>
@@ -89,7 +89,7 @@ export function Landing() {
               <Link to="/login" className={buttonClass('primary', 'lg', 'px-6')}>Create your account <ArrowRight className="size-4" /></Link>
               <a href="#how-it-works" className={buttonClass('secondary', 'lg', 'bg-white/5 text-white border-white/15 hover:bg-white/10 hover:border-white/25 shadow-none')}>See how it works</a>
             </div>
-            <ul className="mt-10 grid max-w-lg grid-cols-1 gap-3 text-sm text-ink-300 sm:grid-cols-3">
+            <ul className="mt-10 grid max-w-lg grid-cols-1 gap-3 text-sm text-ink-600 sm:grid-cols-3">
               <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-emerald-400" />KYC on every member</li>
               <li className="flex items-center gap-2"><Lock className="size-4 text-emerald-400" />Encrypted identity data</li>
               <li className="flex items-center gap-2"><Scale className="size-4 text-emerald-400" />Transparent EMI</li>
@@ -100,7 +100,7 @@ export function Landing() {
       </section>
 
       {/* Key terms — pulled from live platform policy */}
-      <section className="border-b border-ink-100 bg-white">
+      <section className="border-b border-ink-100 bg-surface">
         <div className="mx-auto grid max-w-6xl grid-cols-2 divide-ink-100 px-5 sm:px-8 lg:grid-cols-4 lg:divide-x">
           {[
             { k: 'Request size', v: p ? `${rupees(p.minAmount)} – ${rupees(p.maxAmount)}` : '—' },
@@ -130,7 +130,7 @@ export function Landing() {
               { title: 'Lend', tag: 'For lenders', steps: lenderSteps, accent: 'bg-emerald-600' },
               { title: 'Cash exchange', tag: 'Cash ⇄ online money', steps: cashSteps, accent: 'bg-amber-500' },
             ].map((col) => (
-              <div key={col.title} className="rounded-3xl border border-ink-200 bg-white p-7 shadow-card sm:p-9">
+              <div key={col.title} className="rounded-3xl border border-ink-200 bg-surface p-7 shadow-card sm:p-9">
                 <div className="flex items-center gap-3">
                   <span className={`size-2.5 rounded-full ${col.accent}`} />
                   <p className="text-sm font-medium text-ink-500">{col.tag}</p>
@@ -154,7 +154,7 @@ export function Landing() {
       </section>
 
       {/* Trust */}
-      <section className="bg-white py-24">
+      <section className="bg-surface py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:items-start">
             <div>
@@ -184,9 +184,9 @@ export function Landing() {
       {/* CTA */}
       <section className="px-5 pb-24 sm:px-8">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-ink-950 px-8 py-14 text-center text-white sm:px-14">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgb(91_95_232/0.35),transparent_70%)]" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,rgb(201_154_53/0.35),transparent_70%)]" aria-hidden />
           <h2 className="relative text-3xl font-semibold sm:text-4xl">Open your AuraCash account</h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-ink-300">Sign in takes under a minute. Complete KYC once, then borrow, lend, or both.</p>
+          <p className="relative mx-auto mt-4 max-w-xl text-ink-600">Sign in takes under a minute. Complete KYC once, then borrow, lend, or both.</p>
           <Link to="/login" className={buttonClass('secondary', 'lg', 'relative mt-8 px-6')}>Get started <ArrowRight className="size-4" /></Link>
         </div>
       </section>

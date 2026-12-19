@@ -47,7 +47,7 @@ export function ExchangeSteps({ x }: { x: CashExchange }) {
     <ol className="grid gap-3 sm:grid-cols-4">
       {steps.map((s, i) => (
         <li key={s.label} className={clsx('flex items-start gap-3 rounded-xl border p-3 sm:flex-col sm:gap-2',
-          s.done ? 'border-emerald-200 bg-emerald-50/60' : i === current && x.status === 'accepted' ? 'border-brand-200 bg-brand-50/60' : 'border-ink-200 bg-white')}>
+          s.done ? 'border-emerald-200 bg-emerald-50/60' : i === current && x.status === 'accepted' ? 'border-brand-200 bg-brand-50/60' : 'border-ink-200 bg-surface')}>
           <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
             s.done ? 'bg-emerald-600 text-white' : i === current && x.status === 'accepted' ? 'border-2 border-brand-500 text-brand-700' : 'bg-ink-100 text-ink-400')}>
             {s.done ? <Check className="size-3.5" /> : i === current && x.status === 'accepted' ? <Clock className="size-3" /> : i + 1}
@@ -85,7 +85,7 @@ export function ExchangeRow({ x, asGiver = false }: { x: CashExchange; asGiver?:
         </p>
         <p className="truncate text-xs text-ink-500">{x.reference} · {who}{where ? ` · ${where}` : ''} · {relative(x.createdAt)}</p>
       </div>
-      <ChevronRight className="size-4 text-ink-300" />
+      <ChevronRight className="size-4 text-ink-400" />
     </Link>
   );
 }

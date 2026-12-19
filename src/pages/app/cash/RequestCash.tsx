@@ -118,7 +118,7 @@ function RequestForm() {
           </ol>
           <p className="mt-3 text-xs text-ink-500">Requests nobody accepts close after {policy?.requestTtlHours ?? 24} hours.</p>
         </Card>
-        <Link to={`/app/cash/find?direction=${direction}`} className="flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm font-medium text-ink-700 hover:border-brand-300">
+        <Link to={`/app/cash/find?direction=${direction}`} className="flex items-center gap-2 rounded-xl border border-ink-200 bg-surface px-4 py-3 text-sm font-medium text-ink-700 hover:border-brand-300">
           <Search className="size-4 text-ink-400" /> Or choose a cash point yourself
         </Link>
       </div>

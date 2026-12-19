@@ -52,7 +52,7 @@ function Dashboard() {
         <div className="space-y-6">
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-2 text-[13px] font-medium text-ink-500"><PiggyBank className="size-4" />Available lending balance</div>
-            <p className="mt-3 font-display text-2xl font-semibold text-ink-300">Not linked</p>
+            <p className="mt-3 font-display text-2xl font-semibold text-ink-400">Not linked</p>
             <p className="mt-2 flex gap-2 text-xs leading-relaxed text-ink-500"><Info className="mt-0.5 size-3.5 shrink-0" />AuraCash doesn’t hold funds, so there’s no verified balance to show. You fund each loan directly from your bank account.</p>
           </Card>
           <Card>

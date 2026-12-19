@@ -67,7 +67,7 @@ function ModeSwitch({ mode, onChange, className }: { mode: Mode; onChange: (m: M
       {(['borrow', 'lend', 'cash'] as const).map((m) => (
         <button key={m} role="tab" aria-selected={mode === m} onClick={() => onChange(m)}
           className={clsx('rounded-lg py-1.5 text-[13px] font-medium transition-all',
-            mode === m ? 'bg-white text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800')}>
+            mode === m ? 'bg-surface text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800')}>
           {m === 'borrow' ? 'Borrow' : m === 'lend' ? 'Lend' : 'Cash'}
         </button>
       ))}
@@ -80,11 +80,11 @@ function SideLink({ item, onClick, badge }: { item: NavItem; onClick?: () => voi
     <NavLink to={item.to} end={item.end} onClick={onClick}
       className={({ isActive }) => clsx(
         'group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors [&>svg]:size-[17px]',
-        isActive ? 'bg-white text-ink-900 shadow-card ring-1 ring-ink-200/80 [&>svg]:text-brand-600' : 'text-ink-600 hover:bg-ink-100/80 hover:text-ink-900 [&>svg]:text-ink-400',
+        isActive ? 'bg-surface text-ink-900 shadow-card ring-1 ring-ink-200/80 [&>svg]:text-brand-600' : 'text-ink-600 hover:bg-ink-100/80 hover:text-ink-900 [&>svg]:text-ink-400',
       )}>
       {item.icon}
       <span className="flex-1">{item.label}</span>
-      {!!badge && <span className="rounded-full bg-brand-600 px-1.5 py-px text-[11px] font-semibold text-white tnum">{badge > 99 ? '99+' : badge}</span>}
+      {!!badge && <span className="rounded-full bg-brand-600 px-1.5 py-px text-[11px] font-semibold text-on-brand tnum">{badge > 99 ? '99+' : badge}</span>}
     </NavLink>
   );
 }
@@ -179,7 +179,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh bg-ink-50">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:shadow-pop">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-pop">Skip to content</a>
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-ink-200/80 bg-ink-50 lg:block">{sidebar()}</aside>
@@ -208,7 +208,7 @@ export function AppShell() {
           <ModeSwitch mode={mode} onChange={switchMode} className="hidden w-56 sm:grid lg:hidden" />
           <Link to="/app/notifications" className="relative rounded-xl p-2.5 text-ink-500 hover:bg-ink-100 hover:text-ink-800" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
             <Bell className="size-[18px]" />
-            {unread > 0 && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-white ring-2 ring-ink-50">{unread > 9 ? '9+' : unread}</span>}
+            {unread > 0 && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-on-brand ring-2 ring-ink-50">{unread > 9 ? '9+' : unread}</span>}
           </Link>
           <div className="relative" ref={menuRef}>
             <button onClick={() => setMenu((v) => !v)} className="flex items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-2 hover:bg-ink-100" aria-haspopup="menu" aria-expanded={menu}>
@@ -217,7 +217,7 @@ export function AppShell() {
               <ChevronDown className="hidden size-3.5 text-ink-400 md:block" />
             </button>
             {menu && (
-              <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop animate-fade-in">
+              <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-pop animate-fade-in">
                 <div className="border-b border-ink-100 px-4 py-3">
                   <p className="truncate text-sm font-semibold text-ink-900">{me?.fullName}</p>
                   <p className="truncate text-xs text-ink-500">{me?.email ?? me?.phone}</p>
@@ -239,7 +239,7 @@ export function AppShell() {
       </div>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
         <div className="grid grid-cols-4">
           {mobileTabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}

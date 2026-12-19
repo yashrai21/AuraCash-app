@@ -82,7 +82,7 @@ function MarketplaceBody() {
             {data!.listings.map((l) => {
               const left = l.listedUntil ? daysUntil(l.listedUntil) : null;
               return (
-                <Link key={l.id} to={`/app/lend/marketplace/${l.id}`} className="group rounded-2xl border border-ink-200/80 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop">
+                <Link key={l.id} to={`/app/lend/marketplace/${l.id}`} className="group rounded-2xl border border-ink-200/80 bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-display text-2xl font-semibold text-ink-900 tnum">{money(l.amountPaise)}</p>

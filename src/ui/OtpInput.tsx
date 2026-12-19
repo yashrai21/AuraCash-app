@@ -42,7 +42,7 @@ export function OtpInput({ value, onChange, invalid, disabled, autoFocus }: { va
             if (v) { e.preventDefault(); onChange(v); refs.current[Math.min(v.length, 6) - 1]?.focus(); }
           }}
           className={clsx(
-            'h-14 w-full min-w-0 rounded-xl border bg-white text-center font-display text-2xl font-semibold tnum text-ink-900 transition-all focus:outline-none focus:ring-4',
+            'h-14 w-full min-w-0 rounded-xl border bg-surface text-center font-display text-2xl font-semibold tnum text-ink-900 transition-all focus:outline-none focus:ring-4',
             invalid ? 'border-red-300 focus:ring-red-100' : 'border-ink-200 focus:border-brand-400 focus:ring-brand-100',
           )}
         />

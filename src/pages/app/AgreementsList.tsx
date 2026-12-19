@@ -25,7 +25,7 @@ export default function AgreementsList({ role }: { role: 'borrower' | 'lender' }
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {rows.map((a) => (
-            <Link key={a.id} to={`/app/agreements/${a.id}`} className="rounded-2xl border border-ink-200/80 bg-white p-5 shadow-card transition-all hover:border-brand-200 hover:shadow-pop">
+            <Link key={a.id} to={`/app/agreements/${a.id}`} className="rounded-2xl border border-ink-200/80 bg-surface p-5 shadow-card transition-all hover:border-brand-200 hover:shadow-pop">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs text-ink-500">{a.reference} · {purpose(a.purpose)}</p>

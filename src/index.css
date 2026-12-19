@@ -5,34 +5,79 @@
   --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Brand */
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #e0e4ff;
-  --color-brand-200: #c7cdfe;
-  --color-brand-300: #a4acfb;
-  --color-brand-400: #7c83f2;
-  --color-brand-500: #5b5fe8;
-  --color-brand-600: #4b48dc;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #282475;
+  /* Dark premium theme: near-black surfaces, white text, gold accents. */
+  --color-surface: #141417;   /* cards, inputs, panels */
+  --color-elevated: #222228;  /* toasts, tooltips, menus */
+  --color-on-brand: #1a1305;  /* text on gold */
 
-  /* Ink (neutrals, slightly cool) */
-  --color-ink-25: #fbfbfd;
-  --color-ink-50: #f5f6fa;
-  --color-ink-100: #eceef4;
-  --color-ink-200: #dfe2ea;
-  --color-ink-300: #c6cad6;
-  --color-ink-400: #9aa0b2;
-  --color-ink-500: #6c7287;
-  --color-ink-600: #4f5468;
-  --color-ink-700: #3a3e50;
-  --color-ink-800: #23263a;
-  --color-ink-900: #121527;
-  --color-ink-950: #0b1020;
+  /* Brand: gold. Low steps are dark gold tints, high steps light gold for text on dark. */
+  --color-brand-50: #1d1809;
+  --color-brand-100: #29210c;
+  --color-brand-200: #3d3113;
+  --color-brand-300: #6b5320;
+  --color-brand-400: #a8822f;
+  --color-brand-500: #c99a35;
+  --color-brand-600: #d8ab45;
+  --color-brand-700: #e6c164;
+  --color-brand-800: #f0d38c;
+  --color-brand-900: #f8e7b8;
 
-  --shadow-card: 0 1px 2px rgb(16 20 40 / 0.04), 0 1px 1px rgb(16 20 40 / 0.03);
-  --shadow-pop: 0 12px 32px -8px rgb(16 20 40 / 0.18), 0 2px 6px rgb(16 20 40 / 0.06);
+  /* Ink: neutrals, reversed for dark — low steps are dark backgrounds, high steps light text. */
+  --color-ink-25: #19191d;
+  --color-ink-50: #0c0c0e;
+  --color-ink-100: #1e1e23;
+  --color-ink-200: #2b2b32;
+  --color-ink-300: #3d3d46;
+  --color-ink-400: #70707c;
+  --color-ink-500: #9d9daa;
+  --color-ink-600: #b7b7c2;
+  --color-ink-700: #cfcfd7;
+  --color-ink-800: #e3e3e9;
+  --color-ink-900: #f4f4f6;
+  --color-ink-950: #050506;
+
+  /* Status colours, re-stepped for dark surfaces (tints dark, text light). */
+  --color-emerald-50: #0c1f17;
+  --color-emerald-100: #10291e;
+  --color-emerald-200: #1b4332;
+  --color-emerald-300: #2b6a4e;
+  --color-emerald-500: #34c38f;
+  --color-emerald-600: #1f9d6c;
+  --color-emerald-700: #6ee0b3;
+  --color-emerald-800: #a6efd0;
+  --color-emerald-900: #d3faea;
+
+  --color-red-50: #2a1214;
+  --color-red-100: #381619;
+  --color-red-200: #5a2228;
+  --color-red-300: #86323a;
+  --color-red-500: #f06a6a;
+  --color-red-600: #f27c7c;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fec4c4;
+  --color-red-900: #ffe0e0;
+
+  --color-amber-50: #251c0b;
+  --color-amber-100: #33270f;
+  --color-amber-200: #553f14;
+  --color-amber-300: #7d5d1b;
+  --color-amber-500: #f0a524;
+  --color-amber-600: #f6b93b;
+  --color-amber-700: #fbcf6a;
+  --color-amber-800: #fde29b;
+  --color-amber-900: #fff1cc;
+
+  --color-sky-50: #0c1d29;
+  --color-sky-100: #10283a;
+  --color-sky-200: #1b3e58;
+  --color-sky-500: #38b6f0;
+  --color-sky-600: #5cc5f5;
+  --color-sky-700: #8fd8fa;
+  --color-sky-800: #bfe8fc;
+  --color-sky-900: #e2f4fe;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 
   --animate-fade-in: fade-in 0.18s ease-out;
   --animate-slide-up: slide-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -44,13 +89,13 @@
 @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
   body {
     @apply bg-ink-50 text-ink-900 font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
   h1, h2, h3 { @apply font-display tracking-tight; }
-  ::selection { @apply bg-brand-200 text-ink-900; }
+  ::selection { @apply bg-brand-300 text-white; }
   :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
